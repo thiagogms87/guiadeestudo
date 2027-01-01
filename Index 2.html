@@ -1,0 +1,1413 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Guia de Estudo — Treinador de Corrida (Offline)</title>
+  <style>
+    /* =========================================================================
+       1. VARIÁVEIS DE TEMA (MODO CLARO & ESCURO) — 100% CSS NATIVO OFFLINE
+       ========================================================================= */
+    :root {
+      --bg: #f4f6f8;
+      --surface: #ffffff;
+      --surface-alt: #f0f2f5;
+      --text: #111315;
+      --text-muted: #5b6470;
+      --border: #e2e6ec;
+      --accent: #ffd600;
+      --accent-hover: #e6c200;
+      --accent-text: #111315;
+      --graphite: #1e2227;
+      --success: #10b981;
+      --success-bg: #ecfdf5;
+      --success-text: #065f46;
+      --warn: #f59e0b;
+      --warn-bg: #fffbeb;
+      --warn-text: #92400e;
+      --danger: #ef4444;
+      --danger-bg: #fef2f2;
+      --danger-text: #991b1b;
+      --shadow: 0 2px 10px rgba(17, 19, 21, 0.05);
+      --radius: 16px;
+      --radius-sm: 10px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    [data-theme="dark"] {
+      --bg: #0f1114;
+      --surface: #181b20;
+      --surface-alt: #22262d;
+      --text: #f3f5f7;
+      --text-muted: #9aa3b0;
+      --border: #2b3038;
+      --accent: #ffd600;
+      --accent-hover: #f5cd00;
+      --accent-text: #111315;
+      --graphite: #252a32;
+      --success-bg: rgba(16, 185, 129, 0.14);
+      --success-text: #6ee7b7;
+      --warn-bg: rgba(245, 158, 11, 0.14);
+      --warn-text: #fcd34d;
+      --danger-bg: rgba(239, 68, 68, 0.14);
+      --danger-text: #fca5a5;
+      --shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      min-height: 100vh;
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+
+    button, input, textarea, select { font-family: inherit; color: inherit; }
+    button { cursor: pointer; border: none; background: none; }
+
+    /* Utilitários de layout */
+    .container { max-width: 760px; margin: 0 auto; padding: 0 16px; }
+    .hidden { display: none !important; }
+    .flex { display: flex; }
+    .flex-col { display: flex; flex-direction: column; }
+    .items-center { align-items: center; }
+    .justify-between { justify-content: space-between; }
+    .gap-2 { gap: 8px; }
+    .gap-3 { gap: 12px; }
+    .mt-2 { margin-top: 8px; }
+    .mt-3 { margin-top: 12px; }
+    .mt-4 { margin-top: 16px; }
+    .mb-3 { margin-bottom: 12px; }
+    .w-full { width: 100%; }
+    .text-xs { font-size: 12px; }
+    .text-sm { font-size: 14px; }
+    .text-muted { color: var(--text-muted); }
+    .font-bold { font-weight: 700; }
+
+    /* =========================================================================
+       2. CABEÇALHO FIXO & CRONÔMETRO
+       ========================================================================= */
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 0;
+    }
+    .header-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .brand-icon {
+      width: 36px; height: 36px; border-radius: 10px;
+      background: var(--graphite); color: var(--accent);
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    [data-theme="dark"] .brand-icon { background: var(--accent); color: var(--accent-text); }
+    .brand-title { font-size: 15px; font-weight: 800; letter-spacing: -0.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .brand-meta { display: flex; align-items: center; gap: 6px; margin-top: 2px; flex-wrap: wrap; }
+    .badge-offline {
+      display: inline-flex; align-items: center; gap: 4px;
+      font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 999px;
+      background: var(--success-bg); color: var(--success-text);
+    }
+    .badge-streak {
+      display: inline-flex; align-items: center; gap: 3px;
+      font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 999px;
+      background: var(--warn-bg); color: var(--warn-text);
+    }
+
+    .header-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .icon-btn {
+      height: 36px; padding: 0 10px; border-radius: 10px;
+      background: var(--surface-alt); border: 1px solid var(--border);
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      font-size: 12px; font-weight: 700; transition: border-color 0.15s;
+    }
+    .icon-btn:hover { border-color: var(--accent); }
+    .timer-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--text-muted); }
+    .timer-dot.running { background: var(--success); animation: pulse 1.2s infinite; }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+
+    .timer-panel {
+      margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border);
+    }
+    .timer-controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+    .pill-group { display: inline-flex; background: var(--surface-alt); padding: 3px; border-radius: 10px; border: 1px solid var(--border); }
+    .pill-btn { padding: 5px 10px; border-radius: 7px; font-size: 12px; font-weight: 600; color: var(--text-muted); }
+    .pill-btn.active { background: var(--surface); color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+
+    .progress-track { width: 100%; height: 7px; background: var(--surface-alt); border-radius: 999px; overflow: hidden; border: 1px solid var(--border); }
+    .progress-fill { height: 100%; background: var(--accent); border-radius: 999px; transition: width 0.35s ease; }
+
+    /* =========================================================================
+       3. CARDS, BOTÕES E CONTEÚDO PRINCIPAL
+       ========================================================================= */
+    main { padding: 16px 0 96px; }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: var(--shadow);
+    }
+    .card + .card { margin-top: 12px; }
+    .card-accent { border: 2px solid var(--accent); }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 10px 16px; border-radius: 12px; font-size: 13px; font-weight: 700;
+      transition: transform 0.1s ease, opacity 0.15s ease;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn-primary { background: var(--accent); color: var(--accent-text); }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-dark { background: var(--graphite); color: #ffffff; }
+    [data-theme="dark"] .btn-dark { background: var(--accent); color: var(--accent-text); }
+    .btn-outline { background: var(--surface); border: 1px solid var(--border); color: var(--text); }
+    .btn-outline:hover { border-color: var(--text-muted); }
+    .btn-success { background: var(--success); color: #ffffff; }
+    .btn-warn { background: var(--warn-bg); color: var(--warn-text); border: 1px solid var(--warn); }
+    .btn-danger { background: var(--danger-bg); color: var(--danger-text); border: 1px solid var(--danger); }
+    .btn-sm { padding: 7px 12px; font-size: 12px; border-radius: 9px; }
+    .btn:disabled { opacity: 0.4; pointer-events: none; }
+
+    .tag {
+      display: inline-block; font-size: 11px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.04em; padding: 3px 9px; border-radius: 6px;
+      background: var(--surface-alt); color: var(--text-muted);
+    }
+    .tag-accent { background: rgba(255, 214, 0, 0.22); color: var(--text); }
+    [data-theme="dark"] .tag-accent { color: var(--accent); }
+
+    .coach-box {
+      margin-top: 12px; padding: 12px; border-radius: 12px;
+      background: rgba(255, 214, 0, 0.14); border-left: 4px solid var(--accent);
+      font-size: 13px;
+    }
+    .formula-box {
+      margin-top: 10px; padding: 10px 12px; border-radius: 10px;
+      background: var(--graphite); color: var(--accent);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 13px; font-weight: 700; text-align: center;
+    }
+
+    /* Métricas da Trilha */
+    .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 14px; }
+    .stat-box { background: var(--surface-alt); border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; }
+    .stat-label { font-size: 11px; color: var(--text-muted); }
+    .stat-val { font-size: 18px; font-weight: 800; margin-top: 2px; }
+
+    /* Lista de Módulos e Dias */
+    .mod-header {
+      width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 14px 16px; text-align: left;
+    }
+    .mod-days { padding: 0 12px 12px; display: flex; flex-direction: column; gap: 8px; border-top: 1px solid var(--border); padding-top: 12px; }
+    .day-row {
+      width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 11px 12px; border-radius: 12px; border: 1px solid var(--border);
+      background: var(--surface-alt); text-align: left; transition: border-color 0.15s;
+    }
+    .day-row:hover { border-color: var(--accent); }
+    .day-row.done { background: var(--success-bg); border-color: rgba(16, 185, 129, 0.4); }
+    .day-row.locked { border-style: dashed; background: transparent; opacity: 0.78; }
+    .day-badge {
+      width: 34px; height: 34px; border-radius: 9px; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 12px; font-weight: 800; background: var(--graphite); color: var(--accent);
+    }
+    .day-row.done .day-badge { background: var(--success); color: #ffffff; }
+    .day-row.locked .day-badge { background: var(--surface-alt); color: var(--text-muted); }
+
+    /* Stepper de 5 Etapas */
+    .day-pills { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 10px; }
+    .day-pill {
+      padding: 6px 12px; border-radius: 10px; font-size: 12px; font-weight: 700; white-space: nowrap;
+      border: 1px solid var(--border); background: var(--surface); color: var(--text-muted);
+    }
+    .day-pill.active { background: var(--graphite); color: #ffffff; border-color: transparent; }
+    [data-theme="dark"] .day-pill.active { background: var(--accent); color: var(--accent-text); }
+
+    .stepper { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-top: 14px; }
+    .step-btn { display: flex; flex-direction: column; align-items: center; gap: 5px; }
+    .step-bar { width: 100%; height: 6px; border-radius: 999px; background: var(--surface-alt); }
+    .step-btn.current .step-bar { background: var(--accent); }
+    .step-btn.past .step-bar { background: var(--success); }
+    .step-label { font-size: 10px; color: var(--text-muted); text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+    .step-btn.current .step-label { color: var(--text); font-weight: 700; }
+
+    /* =========================================================================
+       4. SVGs, MAPAS MENTAIS E FLASHCARDS 3D
+       ========================================================================= */
+    .svg-box {
+      width: 100%; background: var(--surface-alt); border: 1px solid var(--border);
+      border-radius: 12px; padding: 10px; overflow: hidden;
+    }
+    .svg-box svg { width: 100%; height: auto; display: block; }
+    .mind-node { cursor: pointer; transition: transform 0.15s ease; transform-box: fill-box; transform-origin: center; }
+    .mind-node:active { transform: scale(0.96); }
+    .mind-node.active rect { fill: var(--accent) !important; stroke: #111315 !important; stroke-width: 2.5px !important; }
+    .mind-node.active text { fill: #111315 !important; font-weight: 800 !important; }
+
+    .perspective { perspective: 1000px; }
+    .fc-inner {
+      position: relative; width: 100%; min-height: 270px;
+      transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+      transform-style: preserve-3d; cursor: pointer;
+    }
+    .fc-inner.flipped { transform: rotateY(180deg); }
+    .fc-face {
+      position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden;
+      border-radius: var(--radius); padding: 20px;
+      display: flex; flex-direction: column; justify-content: space-between;
+      border: 1px solid var(--border); background: var(--surface); box-shadow: var(--shadow);
+    }
+    .fc-back {
+      transform: rotateY(180deg);
+      background: var(--graphite); color: #ffffff; border: 2px solid var(--accent);
+    }
+    [data-theme="dark"] .fc-back { background: #1d2229; }
+
+    .fc-dots { display: grid; gap: 5px; margin: 10px 0 14px; }
+    .fc-dot { height: 6px; border-radius: 999px; background: var(--border); }
+    .fc-dot.mastered { background: var(--success); }
+    .fc-dot.review { background: var(--warn); }
+    .fc-dot.current { outline: 2px solid var(--text); outline-offset: 1px; }
+
+    /* Quiz */
+    .quiz-opt {
+      width: 100%; text-align: left; padding: 12px 14px; border-radius: 12px;
+      border: 1px solid var(--border); background: var(--surface-alt);
+      font-size: 13.5px; margin-top: 8px; transition: border-color 0.15s;
+    }
+    .quiz-opt:hover { border-color: var(--accent); }
+    .quiz-opt.correct { background: var(--success-bg); border-color: var(--success); color: var(--success-text); font-weight: 700; }
+    .quiz-opt.wrong { background: var(--danger-bg); border-color: var(--danger); color: var(--danger-text); }
+    .quiz-opt.dim { opacity: 0.55; }
+    .feedback-box { margin-top: 10px; padding: 11px 12px; border-radius: 10px; font-size: 13px; }
+    .feedback-box.ok { background: var(--success-bg); color: var(--success-text); }
+    .feedback-box.err { background: var(--warn-bg); color: var(--warn-text); }
+
+    /* Inputs e Textarea */
+    .textarea {
+      width: 100%; padding: 12px; border-radius: 12px;
+      border: 1px solid var(--border); background: var(--surface-alt);
+      font-size: 14px; resize: vertical; outline: none;
+    }
+    .textarea:focus { border-color: var(--accent); }
+    .select-input {
+      padding: 7px 10px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--surface-alt); font-size: 12px; font-weight: 600;
+    }
+
+    /* =========================================================================
+       5. NAVEGAÇÃO INFERIOR, MODAL E TOAST
+       ========================================================================= */
+    .bottom-nav {
+      position: fixed; bottom: 0; left: 0; right: 0; z-index: 40;
+      background: var(--surface); border-top: 1px solid var(--border);
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+    .nav-grid { max-width: 760px; margin: 0 auto; display: grid; grid-template-columns: repeat(4, 1fr); height: 62px; }
+    .nav-btn {
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+      font-size: 11px; font-weight: 600; color: var(--text-muted); position: relative;
+    }
+    .nav-btn.active { color: var(--text); font-weight: 800; }
+    [data-theme="dark"] .nav-btn.active { color: var(--accent); }
+    .nav-badge {
+      position: absolute; top: 6px; right: calc(50% - 20px);
+      min-width: 16px; height: 16px; padding: 0 4px; border-radius: 999px;
+      background: var(--accent); color: var(--accent-text);
+      font-size: 10px; font-weight: 800; display: flex; align-items: center; justify-content: center;
+    }
+
+    .modal-backdrop {
+      position: fixed; inset: 0; z-index: 60; background: rgba(0, 0, 0, 0.6);
+      display: flex; align-items: center; justify-content: center; padding: 16px;
+    }
+    .modal-box {
+      width: 100%; max-width: 440px; background: var(--surface);
+      border: 1px solid var(--border); border-radius: 18px; padding: 20px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+    }
+    .toast {
+      position: fixed; top: 68px; left: 50%; transform: translateX(-50%);
+      z-index: 70; padding: 9px 16px; border-radius: 999px;
+      background: var(--graphite); color: #ffffff; font-size: 12px; font-weight: 700;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25); opacity: 0; pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+    [data-theme="dark"] .toast { background: var(--accent); color: var(--accent-text); }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+
+  <!-- ==================== CABEÇALHO FIXO ==================== -->
+  <header class="app-header">
+    <div class="container">
+      <div class="header-row">
+        <div class="brand">
+          <div class="brand-icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="13" cy="14" r="7"></circle>
+              <path d="M13 10v4l2.5 1.5"></path>
+              <path d="M5 10l-2 2 2 2"></path>
+            </svg>
+          </div>
+          <div style="min-width:0">
+            <div class="brand-title">Guia de Estudo — Treinador de Corrida</div>
+            <div class="brand-meta">
+              <span class="badge-offline">● 100% Offline</span>
+              <span id="header-streak" class="badge-streak">🔥 0 dias</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="header-actions">
+          <button id="btn-timer-toggle" class="icon-btn" type="button" title="Cronômetro de Estudo">
+            <span id="timer-dot" class="timer-dot"></span>
+            <span id="timer-display" style="font-variant-numeric:tabular-nums">25:00</span>
+          </button>
+          <button id="btn-theme" class="icon-btn" type="button" aria-label="Alternar tema claro/escuro">
+            <span id="theme-icon">🌙</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Painel Expansível do Cronômetro -->
+      <div id="timer-panel" class="timer-panel hidden">
+        <div class="timer-controls">
+          <div class="flex gap-2">
+            <button id="btn-timer-start" class="btn btn-primary btn-sm" type="button">Iniciar</button>
+            <button id="btn-timer-reset" class="btn btn-outline btn-sm" type="button">Reiniciar</button>
+          </div>
+          <div class="pill-group">
+            <button id="btn-mode-25" class="pill-btn active" type="button">25 min</button>
+            <button id="btn-mode-30" class="pill-btn" type="button">30 min</button>
+          </div>
+        </div>
+        <div class="progress-track mt-2">
+          <div id="timer-bar" class="progress-fill" style="width:0%"></div>
+        </div>
+        <div class="flex justify-between text-xs text-muted mt-2">
+          <span id="timer-hint">Sessão focada: 25–30 min/dia</span>
+          <span id="timer-total">Estudado: 0 min</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== CONTEÚDO PRINCIPAL ==================== -->
+  <main class="container" id="app-main"></main>
+
+  <!-- ==================== NAVEGAÇÃO INFERIOR (4 ABAS) ==================== -->
+  <nav class="bottom-nav">
+    <div class="nav-grid">
+      <button class="nav-btn" data-tab="trilha" type="button">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M17 7h4v4"/></svg>
+        <span>Trilha</span>
+      </button>
+      <button class="nav-btn" data-tab="estudar" type="button">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+        <span>Estudar</span>
+      </button>
+      <button class="nav-btn" data-tab="revisao" type="button">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M2 10h20"/></svg>
+        <span>Revisão</span>
+        <span id="nav-review-badge" class="nav-badge hidden">0</span>
+      </button>
+      <button class="nav-btn" data-tab="caderno" type="button">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+        <span>Caderno</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- ==================== MODAL & TOAST ==================== -->
+  <div id="app-modal" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <div class="flex justify-between items-center gap-2">
+        <h3 id="modal-title" style="font-size:17px;font-weight:800">Aviso</h3>
+        <button id="modal-close" type="button" style="font-size:20px;color:var(--text-muted);padding:2px 6px">×</button>
+      </div>
+      <div id="modal-body" class="text-sm text-muted mt-3" style="line-height:1.55"></div>
+      <div id="modal-actions" class="flex gap-2 mt-4" style="justify-content:flex-end"></div>
+    </div>
+  </div>
+  <div id="app-toast" class="toast">Salvo!</div>
+  <input id="import-json-input" type="file" accept=".json,application/json" class="hidden" />
+
+  <script>
+    /* =========================================================================
+       1. CURRÍCULO DOS 30 DIAS (4 MÓDULOS)
+       Módulo 1 (Dias 1–7) 100% completo e desbloqueado.
+       Módulos 2, 3 e 4 prontos na trilha para expansão futura em STUDY_DAYS.
+       ========================================================================= */
+    const CURRICULUM_MODULES = [
+      {
+        id: 'mod1',
+        title: 'Módulo 1: Fisiologia da Corrida',
+        subtitle: 'Dias 1 a 7 • 100% completo e desbloqueado',
+        days: [
+          { id: 1, title: 'Sistemas Energéticos na Corrida', status: 'available' },
+          { id: 2, title: 'Sistema Cardiovascular e VO2máx', status: 'available' },
+          { id: 3, title: 'Limiares Fisiológicos (LT1 e LT2)', status: 'available' },
+          { id: 4, title: 'Economia de Corrida (EC)', status: 'available' },
+          { id: 5, title: 'Zonas de Treino na Prática (FC, Pace e PSE)', status: 'available' },
+          { id: 6, title: 'Fibras Musculares e Adaptações Periféricas', status: 'available' },
+          { id: 7, title: 'Termorregulação, Hidratação e Combustível', status: 'available' }
+        ]
+      },
+      {
+        id: 'mod2',
+        title: 'Módulo 2: Biomecânica e Força',
+        subtitle: 'Dias 8 a 15 • 100% completo e desbloqueado',
+        days: [
+          { id: 8, title: 'Ciclo da Passada e Forças de Impacto', status: 'available' },
+          { id: 9, title: 'Cadência, Comprimento de Passada e Pisada', status: 'available' },
+          { id: 10, title: 'Complexo Pé-Tornozelo e Tríceps Sural', status: 'available' },
+          { id: 11, title: 'Quadril, Glúteos e Estabilidade Pélvica', status: 'available' },
+          { id: 12, title: 'Quadríceps, Isquiotibiais e Core na Corrida', status: 'available' },
+          { id: 13, title: 'Força Máxima vs. Resistência Muscular', status: 'available' },
+          { id: 14, title: 'Pliometria, Energia Elástica e Rigidez Tendínea', status: 'available' },
+          { id: 15, title: 'Lesões por Sobrecarga e Integração Semanal', status: 'available' }
+        ]
+      },
+      {
+        id: 'mod3',
+        title: 'Módulo 3: Prescrição e Planilhas',
+        subtitle: 'Dias 16 a 23 • Sessões-chave, modelo 80/20 e periodização',
+        days: [
+          { id: 16, title: 'Rodagens Leves e Base Aeróbia', status: 'next' },
+          { id: 17, title: 'Treinos de Limiar e Tempo Run', status: 'next' },
+          { id: 18, title: 'Intervalados e Desenvolvimento do VO2máx', status: 'next' },
+          { id: 19, title: 'O Longão e Resistência Específica', status: 'next' },
+          { id: 20, title: 'Distribuição de Intensidade (80/20 e Piramidal)', status: 'next' },
+          { id: 21, title: 'Progressão Segura de Volume e Intensidade', status: 'next' },
+          { id: 22, title: 'Periodização de Macrociclos (5k a 42k)', status: 'next' },
+          { id: 23, title: 'Montando um Microciclo Real na Prática', status: 'next' }
+        ]
+      },
+      {
+        id: 'mod4',
+        title: 'Módulo 4: Descanso e Assessoria',
+        subtitle: 'Dias 24 a 30 • Supercompensação, sono, anamnese e gestão',
+        days: [
+          { id: 24, title: 'Supercompensação e Princípio da Adaptação', status: 'soon' },
+          { id: 25, title: 'Semanas Regenerativas (Deload) e Taper', status: 'soon' },
+          { id: 26, title: 'Sono, Estresse Global e Carga Interna', status: 'soon' },
+          { id: 27, title: 'Sinais de Overreaching e Fadiga Crônica', status: 'soon' },
+          { id: 28, title: 'Anamnese Completa e Definição de Metas', status: 'soon' },
+          { id: 29, title: 'Leitura de Feedback e Ajustes Semanais', status: 'soon' },
+          { id: 30, title: 'Projeto Final: Prescrição Completa de um Aluno', status: 'soon' }
+        ]
+      }
+    ];
+// ... existing code ... -->
+        summary: [
+          'Glicogênio é limitado (~90–120 min em ritmo forte); treinos >60–75 min pedem logística de hidratação e combustível.',
+          'No calor, músculos e pele competem pelo fluxo sanguíneo — ajuste o pace e guie-se por PSE e FC.',
+          'Treinador orienta logística de treino; prescrição dietética individualizada é papel do Nutricionista.'
+        ]
+      },
+
+      // ==================== DIA 8 ====================
+      {
+        id: 8,
+        module: 'Módulo 2 • Biomecânica e Força',
+        title: 'Ciclo da Passada e Forças de Impacto',
+        lesson: {
+          intro: 'Diferente da caminhada, a corrida é uma sucessão de saltos unilaterais com fase de voo (nenhum pé no chão). A cada aterrissagem, o corpo precisa absorver e redirecionar forças de reação do solo (GRF) equivalentes a 2 a 3 vezes o peso corporal.',
+          blocks: [
+            { tag: 'As 4 Subfases', title: 'Apoio (Contato, Absorção, Propulsão) e Voo', text: '1) Contato inicial: o pé toca o solo iniciando a frenagem.\n2) Apoio médio (absorção): centro de massa atinge o ponto mais baixo e músculos/tendões trabalham excentricamente.\n3) Propulsão (impulso): extensão de quadril, joelho e tornozelo empurrando o solo para trás/baixo.\n4) Fase de voo/balanço: corpo suspenso enquanto a perna oposta avança.', coach: 'Na prática da assessoria: 100% da geração de velocidade acontece durante o breve tempo de contato com o solo (~200–280 ms).' },
+            { tag: 'Forças no Solo', title: 'GRF (2–3x Peso Corporal) e Overstriding', text: 'A Força de Reação do Solo (GRF) tem componente vertical (impacto) e horizontal (frenagem e propulsão). Quando o pé aterrissa muito à frente do centro de massa com o joelho quase estendido (overstriding), o vetor de frenagem dispara e transfere sobrecarga para tíbia e joelho.', formula: 'Aterrissar sob o Centro de Massa = Menos Frenagem + Melhor Fluidez', coach: 'Na prática da assessoria: filmar o aluno de lado em câmera lenta revela overstriding em segundos — corrigir isso economiza energia e protege o joelho.' },
+            { tag: 'Física Aplicada', title: 'Modelo Massa-Mola (Spring-Mass)', text: 'Durante o apoio, a perna age como uma mola elástica: comprime na absorção armazenando energia nos tendões e estende na propulsão devolvendo parte dessa energia sem custo extra de ATP.', coach: 'Na prática da assessoria: impacto não é "vilão" — ossos e tendões precisam dele para se fortalecer, desde que a dose respeite a capacidade tecidual.' }
+          ]
+        },
+        diagram: {
+          title: 'Ciclo da Passada e Vetores de GRF (Overstriding vs. Eficiente)',
+          caption: 'Aterrissar muito à frente do quadril gera alto vetor de frenagem; aterrissar sob o centro de massa favorece a mola elástica.',
+          svg: `<svg viewBox="0 0 600 235" role="img" aria-label="Ciclo da passada e forças de impacto">
+            <rect x="16" y="16" width="568" height="198" rx="10" fill="var(--surface)" stroke="var(--border)" stroke-width="1.5"/>
+            <line x1="30" y1="175" x2="570" y2="175" stroke="var(--text-muted)" stroke-width="2"/>
+
+            <!-- 4 subfases -->
+            <g font-size="10.5" font-weight="800" text-anchor="middle" fill="var(--text)">
+              <text x="95" y="40">1. CONTATO</text>
+              <text x="235" y="40">2. ABSORÇÃO</text>
+              <text x="375" y="40">3. PROPULSÃO</text>
+              <text x="510" y="40">4. VOO</text>
+            </g>
+
+            <!-- Contato com Overstriding (vetor vermelho) -->
+            <circle cx="95" cy="78" r="10" fill="var(--graphite)"/>
+            <line x1="95" y1="88" x2="95" y2="128" stroke="var(--text)" stroke-width="3"/>
+            <line x1="95" y1="128" x2="132" y2="173" stroke="#ef4444" stroke-width="3.5"/>
+            <line x1="132" y1="173" x2="104" y2="145" stroke="#ef4444" stroke-width="2.5"/>
+            <text x="95" y="195" text-anchor="middle" font-size="9.5" font-weight="700" fill="#ef4444">Frenagem ↑ (Overstriding)</text>
+
+            <!-- Absorção (GRF vertical 2-3x) -->
+            <circle cx="235" cy="88" r="10" fill="var(--graphite)"/>
+            <line x1="235" y1="98" x2="235" y2="136" stroke="var(--text)" stroke-width="3"/>
+            <path d="M235 136 L246 155 L235 173" fill="none" stroke="#ffd600" stroke-width="3.5"/>
+            <line x1="235" y1="173" x2="235" y2="115" stroke="#10b981" stroke-width="2.5" stroke-dasharray="4 3"/>
+            <text x="235" y="195" text-anchor="middle" font-size="9.5" font-weight="700" fill="#10b981">GRF Vertical: 2–3x PC</text>
+
+            <!-- Propulsão -->
+            <circle cx="375" cy="78" r="10" fill="var(--graphite)"/>
+            <line x1="375" y1="88" x2="383" y2="128" stroke="var(--text)" stroke-width="3"/>
+            <line x1="383" y1="128" x2="348" y2="173" stroke="#10b981" stroke-width="3.5"/>
+            <line x1="348" y1="173" x2="390" y2="140" stroke="#ffd600" stroke-width="2.5"/>
+            <text x="375" y="195" text-anchor="middle" font-size="9.5" font-weight="700" fill="#d97706">Impulso + Energia Elástica</text>
+
+            <!-- Voo -->
+            <circle cx="510" cy="64" r="10" fill="var(--graphite)"/>
+            <line x1="510" y1="74" x2="510" y2="112" stroke="var(--text)" stroke-width="3"/>
+            <path d="M510 112 L532 135 L520 154" fill="none" stroke="var(--text)" stroke-width="3"/>
+            <path d="M510 112 L488 138 L475 130" fill="none" stroke="var(--text-muted)" stroke-width="2.5"/>
+            <text x="510" y="195" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--text-muted)">Sem contato no solo</text>
+          </svg>`
+        },
+        mindMap: {
+          center: 'Ciclo da Passada',
+          nodes: [
+            { id: 'n1', label: 'Contato\nInicial', x: 300, y: 38, title: 'Contato Inicial e Frenagem', desc: 'Instante em que o pé toca o chão. Quanto mais próximo da projeção do centro de massa, menor o pico de frenagem.', app: 'Observe o ângulo da tíbia no toque: tíbia quase vertical indica boa mecânica.' },
+            { id: 'n2', label: 'Absorção\n(Excêntrica)', x: 95, y: 112, title: 'Apoio Médio e Absorção', desc: 'Momento de maior compressão elástica e pico de GRF vertical (2–3x peso corporal), controlado por sóleo, quadríceps e glúteos.', app: 'Falta de força excêntrica nessa fase aumenta risco de dor no joelho e canela.' },
+            { id: 'n3', label: 'Propulsão\n(Impulso)', x: 505, y: 112, title: 'Fase de Propulsão', desc: 'Tripla extensão (quadril, joelho e tornozelo) devolvendo energia elástica dos tendões e impulsionando o corpo à frente.', app: 'Sóleo e glúteo máximo são os grandes motores dessa fase.' },
+            { id: 'n4', label: 'Overstriding\n(Frenagem)', x: 165, y: 218, title: 'Overstriding', desc: 'Aterrissar com o pé muito à frente do quadril e joelho estendido, agindo como um freio de mão a cada passada.', app: 'Ajuste leve na cadência (+5%) costuma reduzir o overstriding naturalmente.' },
+            { id: 'n5', label: 'Modelo\nMassa-Mola', x: 435, y: 218, title: 'Sistema Spring-Mass', desc: 'A perna comprime e estende como uma mola, reciclando energia mecânica a cada contato com o solo.', app: 'Treinar força e pliometria melhora a eficiência dessa mola.' }
+          ]
+        },
+        flashcards: [
+          { id: 'd8f1', front: 'Qual a principal diferença biomecânica entre caminhar e correr?', back: 'A corrida possui fase de voo (nenhum pé em contato com o solo) e funciona como uma sucessão de saltos unilaterais.' },
+          { id: 'd8f2', front: 'Qual é a magnitude típica da Força de Reação do Solo (GRF) vertical na corrida?', back: 'Cerca de 2 a 3 vezes o peso corporal a cada passada (podendo ser ainda maior em velocidades altas ou descidas).' },
+          { id: 'd8f3', front: 'O que é overstriding e qual seu efeito mecânico?', back: 'É aterrissar com o pé muito à frente do centro de massa (joelho quase estendido), aumentando o vetor de frenagem e a sobrecarga no joelho/tíbia.' },
+          { id: 'd8f4', front: 'Qual tipo de contração muscular predomina na fase de absorção (apoio médio)?', back: 'Contração excêntrica (músculos desaceleram a queda do centro de massa enquanto tendões armazenam energia elástica).' },
+          { id: 'd8f5', front: 'O que explica o modelo massa-mola (spring-mass) na corrida?', back: 'Mostra que a perna atua como uma mola: comprime na absorção armazenando energia elástica nos tendões e a devolve na propulsão.' },
+          { id: 'd8f6', front: 'O impacto na corrida deve ser totalmente eliminado?', back: 'Não! Impacto progressivo é o estímulo que fortalece ossos e tendões. O problema é impacto excessivo acima da capacidade tecidual.' }
+        ],
+        quiz: [
+          { q: 'Em qual subfase do ciclo da passada ocorre o pico de absorção excêntrica e compressão elástica?', opts: ['Fase de voo', 'Apoio médio (absorção)', 'Balanço inicial', 'Apenas na caminhada'], ans: 1, exp: 'No apoio médio o centro de massa atinge seu ponto mais baixo e o corpo absorve 2–3x o peso corporal.' },
+          { q: 'Qual característica define o overstriding na análise lateral do corredor?', opts: ['Aterrissar sob o centro de massa com joelho levemente flexionado.', 'Aterrissar com o pé muito à frente do quadril e joelho quase totalmente estendido.', 'Correr em cadência alta.', 'Ter fase de voo curta.'], ans: 1, exp: 'O overstriding gera um vetor de frenagem que freia o corredor e aumenta a taxa de impacto no joelho e tíbia.' },
+          { q: 'Sobre a Força de Reação do Solo (GRF) na corrida, é CORRETO afirmar:', opts: ['É sempre menor que o peso corporal.', 'Fica em torno de 2 a 3 vezes o peso corporal em corrida moderada.', 'Só existe em pisos de asfalto.', 'Desaparece quando o atleta usa tênis com amortecimento.'], ans: 1, exp: 'A GRF vertical fica em torno de 2 a 3x o peso corporal; o tênis muda a distribuição/taxa de carga, mas não elimina a física do impacto.' },
+          { isCase: true, q: 'ESTUDO DE CASO: Ao filmar um aluno iniciante de lado, você nota passadas muito longas, barulhentas e o calcanhar batendo bem à frente do quadril com o joelho esticado. Ele reclama de dor na frente do joelho. Qual a primeira intervenção prática?', opts: ['Mandar correr na ponta dos dedos imediatamente.', 'Explicar o overstriding e orientar aterrissar mais próximo ao centro de massa (passos ligeiramente mais curtos e suaves) + fortalecer quadríceps/glúteos.', 'Proibir corrida em asfalto para sempre.', 'Aumentar o volume semanal para ele se acostumar.'], ans: 1, exp: 'Perfeito! Reduzir o overstriding diminui imediatamente a frenagem e o estresse patelofemoral sem forçar mudanças radicais de pisada.' }
+        ],
+        summary: [
+          'A corrida é uma sucessão de saltos unilaterais com GRF vertical de 2 a 3x o peso corporal.',
+          'Overstriding (pé muito à frente do centro de massa) aumenta a frenagem e a sobrecarga em joelho e tíbia.',
+          'A perna atua no modelo massa-mola: absorção excêntrica armazena energia elástica devolvida na propulsão.'
+        ]
+      },
+
+      // ==================== DIA 9 ====================
+      {
+        id: 9,
+        module: 'Módulo 2 • Biomecânica e Força',
+        title: 'Cadência, Comprimento de Passada e Pisada',
+        lesson: {
+          intro: 'A velocidade na corrida é fruto de uma equação simples, mas cercada de mitos — como a ideia de que todo corredor precisa correr exatamente a 180 passos por minuto (ppm) ou pisar obrigatoriamente de antepé.',
+          blocks: [
+            { tag: 'Equação Base', title: 'Velocidade = Cadência × Comprimento de Passada', text: 'Para correr mais rápido, você aumenta a frequência de passos (cadência, em ppm) ou a distância de cada passo (comprimento). Em velocidades submáximas, atletas mais altos tendem a ter cadência naturalmente menor; conforme o pace acelera, a cadência sobe.', formula: 'Velocidade = Cadência (ppm) × Comprimento da Passada', coach: 'Na prática da assessoria: esqueça o mito dos "180 ppm fixos". 180 ppm veio da observação de corredores de elite em ritmo de prova!' },
+            { tag: 'Ajuste Inteligente', title: 'O Poder de +5% a 7% na Cadência', text: 'Em corredores com cadência muito baixa (<160 ppm) e overstriding ou dor no joelho/canela, aumentar a cadência em apenas 5% a 7% (ex.: de 156 para ~165 ppm) encurta levemente a passada e reduz em até 15–20% a carga articular no joelho e quadril.', coach: 'Na prática da assessoria: use um metrônomo por blocos curtos de 2–3 min no treino leve para o aluno sentir o ritmo sem travar.' },
+            { tag: 'Padrões de Pisada', title: 'Retropé vs. Mediopé vs. Antepé: Redistribuição de Carga', text: 'Não existe pisada "certa" universal — cerca de 75–85% dos corredores de rua pisam de retropé (calcanhar). Mudar a pisada não elimina impacto, apenas redistribui o torque: retropé exige mais do joelho/tibial anterior; antepé exige muito mais do tornozelo, sóleo e tendão de Aquiles.', coach: 'Na prática da assessoria: nunca mude a pisada de um aluno sem dor! Trocar para antepé bruscamente é receita clássica para tendinopatia de Aquiles.' }
+          ]
+        },
+        diagram: {
+          title: 'Redistribuição de Sobrecarga: Retropé vs. Antepé',
+          caption: 'A pisada não "zera" a carga — ela apenas transfere a demanda mecânica entre joelho e complexo tornozelo/Aquiles.',
+          svg: `<svg viewBox="0 0 600 230" role="img" aria-label="Distribuição de carga retropé vs antepé">
+            <rect x="20" y="16" width="560" height="196" rx="10" fill="var(--surface)" stroke="var(--border)" stroke-width="1.5"/>
+            <text x="160" y="42" text-anchor="middle" font-size="12" font-weight="800" fill="var(--text)">PISADA DE RETROPÉ</text>
+            <text x="440" y="42" text-anchor="middle" font-size="12" font-weight="800" fill="var(--text)">PISADA DE ANTEPÉ</text>
+            <line x1="300" y1="26" x2="300" y2="200" stroke="var(--border)" stroke-dasharray="4 4"/>
+
+            <!-- Retropé barras -->
+            <text x="42" y="76" font-size="11" font-weight="700" fill="var(--text)">Joelho (Patelofemoral)</text>
+            <rect x="42" y="84" width="220" height="18" rx="6" fill="var(--surface-alt)"/>
+            <rect x="42" y="84" width="185" height="18" rx="6" fill="#ef4444"/>
+            <text x="234" y="97" font-size="10" font-weight="800" fill="#ef4444">ALTA</text>
+
+            <text x="42" y="132" font-size="11" font-weight="700" fill="var(--text)">Tornozelo / Aquiles / Sóleo</text>
+            <rect x="42" y="140" width="220" height="18" rx="6" fill="var(--surface-alt)"/>
+            <rect x="42" y="140" width="95" height="18" rx="6" fill="#10b981"/>
+            <text x="145" y="153" font-size="10" font-weight="800" fill="#10b981">MODERADA</text>
+
+            <!-- Antepé barras -->
+            <text x="325" y="76" font-size="11" font-weight="700" fill="var(--text)">Joelho (Patelofemoral)</text>
+            <rect x="325" y="84" width="220" height="18" rx="6" fill="var(--surface-alt)"/>
+            <rect x="325" y="84" width="95" height="18" rx="6" fill="#10b981"/>
+            <text x="428" y="97" font-size="10" font-weight="800" fill="#10b981">MENOR</text>
+
+            <text x="325" y="132" font-size="11" font-weight="700" fill="var(--text)">Tornozelo / Aquiles / Sóleo</text>
+            <rect x="325" y="140" width="220" height="18" rx="6" fill="var(--surface-alt)"/>
+            <rect x="325" y="140" width="195" height="18" rx="6" fill="#f59e0b"/>
+            <text x="526" y="153" font-size="10" font-weight="800" fill="#d97706">ALTA</text>
+
+            <text x="300" y="194" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--text-muted)">Regra de ouro: aterrissar sob o centro de massa importa mais do que qual parte do pé toca primeiro</text>
+          </svg>`
+        },
+        mindMap: {
+          center: 'Cadência & Pisada',
+          nodes: [
+            { id: 'n1', label: 'Velocidade =\nCad × Comp', x: 300, y: 38, title: 'Equação da Velocidade', desc: 'Velocidade depende do produto entre cadência (passos/min) e comprimento da passada.', app: 'Corredores rápidos combinam boa força de propulsão com cadência eficiente.' },
+            { id: 'n2', label: 'Mito dos\n180 ppm', x: 95, y: 112, title: '180 ppm Não é Regra Fixa', desc: 'A cadência ideal varia com estatura, comprimento de perna e velocidade atual da corrida.', app: 'Avalie o padrão individual em vez de forçar todo mundo a 180 ppm.' },
+            { id: 'n3', label: 'Ajuste de\n+5% a 7%', x: 505, y: 112, title: 'Retreinamento de Cadência', desc: 'Subir 5–7% em quem tem cadência baixa reduz overstriding e carga no joelho/tíbia.', app: 'Ferramenta segura para aliviar dor patelofemoral ou canelite.' },
+            { id: 'n4', label: 'Retropé\n(Joelho ↑)', x: 165, y: 218, title: 'Pisada de Retropé', desc: 'Mais comum em corredores de rua (~80%). Aumenta demanda no joelho e tibial anterior, poupando mais o Aquiles.', app: 'Totalmente saudável se o pé aterrissar perto do centro de massa.' },
+            { id: 'n5', label: 'Antepé\n(Aquiles ↑)', x: 435, y: 218, title: 'Pisada de Antepé/Mediopé', desc: 'Reduz torque no joelho, mas exige altíssima capacidade do sóleo, tendão de Aquiles e pé.', app: 'Transição brusca sem fortalecimento prévio gera lesão na panturrilha/Aquiles.' }
+          ]
+        },
+        flashcards: [
+          { id: 'd9f1', front: 'Qual é a equação biomecânica básica da velocidade de corrida?', back: 'Velocidade = Cadência (passos por minuto) × Comprimento da Passada.' },
+          { id: 'd9f2', front: 'Por que a regra fixa de "180 ppm para todos" é um mito?', back: 'Porque a cadência natural depende da estatura do atleta e da velocidade da corrida — 180 ppm foi observado em atletas de elite em ritmo forte.' },
+          { id: 'd9f3', front: 'Qual o efeito biomecânico de aumentar a cadência em 5% a 7% em um corredor com overstriding?', back: 'Encurta levemente a passada, aproxima o contato do centro de massa e reduz significativamente a carga no joelho e na tíbia.' },
+          { id: 'd9f4', front: 'O que acontece com as cargas articulares quando um corredor muda de retropé para antepé?', back: 'A carga não some: ela diminui no joelho, mas aumenta fortemente no tornozelo, sóleo e tendão de Aquiles.' },
+          { id: 'd9f5', front: 'Devemos corrigir a pisada de retropé de um corredor assintomático e eficiente?', back: 'Não! A maioria dos corredores de rua pisa de retropé sem problemas. Mudar pisada sem indicação clínica pode criar novas lesões.' },
+          { id: 'd9f6', front: 'O que importa mais para reduzir frenagem: qual parte do pé toca primeiro ou onde o pé toca em relação ao quadril?', back: 'Onde o pé toca em relação ao centro de massa (quadril). Evitar o overstriding é mais relevante do que forçar pisada de antepé.' }
+        ],
+        quiz: [
+          { q: 'Ao aumentar a cadência em 5% a 7% (mantendo o mesmo pace), o que ocorre automaticamente com o comprimento da passada?', opts: ['Aumenta drasticamente.', 'Diminui levemente, reduzindo o overstriding e a carga no joelho.', 'Fica exatamente igual.', 'Zera a fase de apoio.'], ans: 1, exp: 'Para manter a mesma velocidade com cadência maior, o comprimento da passada encurta, aproximando o pé do centro de massa.' },
+          { q: 'Sobre a pisada de antepé comparada à de retropé, assinale a alternativa CORRETA:', opts: ['Elimina 100% do impacto na corrida.', 'Reduz a sobrecarga no joelho, mas aumenta a demanda no tornozelo, sóleo e tendão de Aquiles.', 'É obrigatória para qualquer corredor de 5 km.', 'Impede qualquer lesão muscular.'], ans: 1, exp: 'A pisada redistribui o trabalho mecânico entre articulações; antepé sobrecarrega o complexo panturrilha-Aquiles.' },
+          { q: 'Por que um corredor de 1,92 m correndo a 6:00/km pode ter cadência natural de 164 ppm sem estar "errado"?', opts: ['Porque estatura maior e ritmo mais lento naturalmente produzem cadência menor que 180 ppm.', 'Porque ele precisa encurtar a perna.', 'Porque cadência não depende da velocidade.', 'Porque 180 ppm só vale para esteira.'], ans: 0, exp: 'A cadência é individual e proporcional à velocidade e antropometria.' },
+          { isCase: true, q: 'ESTUDO DE CASO: Juliana viu um vídeo na internet dizendo que pisar de calcanhar é "errado" e mudou radicalmente para pisada de antepé em todos os treinos. Em 2 semanas surgiu dor intensa no tendão de Aquiles. O que aconteceu?', opts: ['Ela ficou com fraqueza no bíceps.', 'A mudança brusca transferiu alta carga excêntrica para o sóleo e tendão de Aquiles sem adaptação gradual — deve voltar ao padrão natural confortável e fortalecer a panturrilha.', 'Ela precisa correr descalça no asfalto.', 'É falta de alongamento lombar.'], ans: 1, exp: 'Clássico de assessoria! Mudanças abruptas de pisada sobrecarregam tecidos que não tiveram meses para se adaptar.' }
+        ],
+        summary: [
+          'Velocidade = Cadência × Comprimento; 180 ppm não é regra fixa (depende de estatura e pace).',
+          'Aumentar a cadência em +5% a 7% reduz overstriding e alivia carga no joelho/tíbia.',
+          'Não existe pisada "certa": retropé exige mais do joelho; antepé exige muito mais do tornozelo e Aquiles.'
+        ]
+      },
+
+      // ==================== DIA 10 ====================
+      {
+        id: 10,
+        module: 'Módulo 2 • Biomecânica e Força',
+        title: 'Complexo Pé-Tornozelo e Tríceps Sural',
+        lesson: {
+          intro: 'Se existisse um "motor secreto" da corrida de rua, seria a panturrilha — especialmente o músculo sóleo. Junto com o tendão de Aquiles e a musculatura intrínseca do pé, esse complexo absorve impactos gigantescos e gera a maior parte do impulso vertical.',
+          blocks: [
+            { tag: 'O Rei da Corrida', title: 'Sóleo vs. Gastrocnêmio', text: 'O tríceps sural é formado pelo gastrocnêmio (biarticular, cruza joelho e tornozelo) e pelo sóleo (monoarticular, atua apenas no tornozelo). Na corrida, como o joelho está flexionado na absorção, o sóleo assume o protagonismo: ele suporta de 6 a 8 vezes o peso corporal e é o principal propulsor vertical!', formula: 'Joelho Estendido = Gastrocnêmio + Sóleo  |  Joelho Flexionado = Foco no Sóleo', coach: 'Na prática da assessoria: corredor que só faz panturrilha em pé está negligenciando o treino específico do sóleo (panturrilha sentada).' },
+            { tag: 'Mola Elástica', title: 'Tendão de Aquiles e Rigidez', text: 'O tendão de Aquiles é o maior e mais forte tendão do corpo humano. Ele armazena e devolve energia elástica a cada passada. Tendões respondem melhor a cargas pesadas e lentas (para ganhar rigidez/capacidade) combinadas a pliometria progressiva.', coach: 'Na prática da assessoria: dores matinais no Aquiles que "esquentam" durante a corrida são sinal precoce de tendinopatia — não ignore!' },
+            { tag: 'Base de Apoio', title: 'Musculatura Intrínseca do Pé e Mecanismo de Molinete', text: 'Os pequenos músculos do pé sustentam o arco plantar. Na propulsão, a extensão do dedão (hálux) tensiona a fáscia plantar, transformando o pé em uma alavanca rígida para empurrar o chão (mecanismo de molinete / windlass).', coach: 'Na prática da assessoria: inclua exercícios simples como short foot (encurtamento do arco) e equilíbrio unilateral descalço no aquecimento.' }
+          ]
+        },
+        diagram: {
+          title: 'Cadeia Posterior Distal: Gastrocnêmio, Sóleo, Aquiles e Arco Plantar',
+          caption: 'O sóleo chega a gerar 6–8x o peso corporal em força; o tendão de Aquiles recicla energia elástica.',
+          svg: `<svg viewBox="0 0 600 235" role="img" aria-label="Anatomia funcional panturrilha e pé">
+            <rect x="18" y="14" width="564" height="206" rx="10" fill="var(--surface)" stroke="var(--border)" stroke-width="1.5"/>
+
+            <!-- Esquema perna/pé à esquerda -->
+            <line x1="140" y1="30" x2="140" y2="165" stroke="var(--text-muted)" stroke-width="8" stroke-linecap="round"/>
+            <!-- Gastrocnêmio -->
+            <path d="M136 40 Q105 70 128 110" fill="none" stroke="#3b82f6" stroke-width="12" stroke-linecap="round"/>
+            <!-- Sóleo -->
+            <path d="M135 72 Q115 112 132 142" fill="none" stroke="#ffd600" stroke-width="10" stroke-linecap="round"/>
+            <!-- Tendão de Aquiles -->
+            <line x1="132" y1="138" x2="130" y2="182" stroke="#10b981" stroke-width="6" stroke-linecap="round"/>
+            <!-- Pé e arco plantar -->
+            <path d="M126 184 L208 188 L195 174 L145 166 Z" fill="var(--surface-alt)" stroke="var(--text)" stroke-width="2"/>
+            <path d="M132 186 Q168 178 202 188" fill="none" stroke="#ef4444" stroke-width="3" stroke-dasharray="4 2"/>
+
+            <!-- Callouts à direita -->
+            <g font-size="11" fill="var(--text)">
+              <rect x="255" y="26" width="305" height="36" rx="8" fill="#3b82f6" fill-opacity="0.14" stroke="#3b82f6"/>
+              <text x="268" y="42" font-weight="800">Gastrocnêmio (Biarticular)</text>
+              <text x="268" y="55" font-size="10" fill="var(--text-muted)">Treino: Panturrilha em pé (joelho estendido)</text>
+
+              <rect x="255" y="72" width="305" height="40" rx="8" fill="#ffd600" fill-opacity="0.22" stroke="#d97706"/>
+              <text x="268" y="89" font-weight="800">Sóleo (Monoarticular • 6–8x Peso Corporal!)</text>
+              <text x="268" y="103" font-size="10" fill="var(--text-muted)">Treino: Panturrilha sentada (joelho flexionado)</text>
+
+              <rect x="255" y="122" width="305" height="36" rx="8" fill="#10b981" fill-opacity="0.15" stroke="#10b981"/>
+              <text x="268" y="138" font-weight="800">Tendão de Aquiles (Mola Elástica)</text>
+              <text x="268" y="151" font-size="10" fill="var(--text-muted)">Armazena impacto e devolve impulso na corrida</text>
+
+              <rect x="255" y="168" width="305" height="36" rx="8" fill="#ef4444" fill-opacity="0.14" stroke="#ef4444"/>
+              <text x="268" y="184" font-weight="800">Arco Plantar &amp; Fáscia (Mecanismo Windlass)</text>
+              <text x="268" y="197" font-size="10" fill="var(--text-muted)">Treino: Short foot + equilíbrio unilateral descalço</text>
+            </g>
+          </svg>`
+        },
+        mindMap: {
+          center: 'Pé & Panturrilha',
+          nodes: [
+            { id: 'n1', label: 'Sóleo\n(6–8x PC)', x: 300, y: 38, title: 'Sóleo: O Motor da Corrida', desc: 'Músculo monoarticular rico em fibras Tipo I; suporta 6 a 8x o peso corporal na corrida.', app: 'Obrigatório na ficha: panturrilha sentada (joelho a 90°) com carga progressiva.' },
+            { id: 'n2', label: 'Gastrocnêmio\n(Biarticular)', x: 95, y: 112, title: 'Gastrocnêmio', desc: 'Cruza joelho e tornozelo; mais rico em fibras rápidas, auxilia em velocidades altas e subidas.', app: 'Trabalhado na elevação de panturrilha em pé (bilateral e unilateral).' },
+            { id: 'n3', label: 'Tendão de\nAquiles', x: 505, y: 112, title: 'Tendão de Aquiles', desc: 'Principal armazenador de energia elástica da corrida. Adapta-se devagar a aumentos de carga.', app: 'Fortalecimento pesado + controle de volume previnem tendinopatias.' },
+            { id: 'n4', label: 'Mecanismo\nWindlass', x: 165, y: 218, title: 'Mecanismo de Molinete', desc: 'Extensão do dedão tensiona a fáscia plantar, enrijecendo o pé para uma propulsão eficiente.', app: 'Mobilidade do hálux e força intrínseca do pé protegem contra fascite plantar.' },
+            { id: 'n5', label: 'Exercícios\nChave', x: 435, y: 218, title: 'Seleção Prática', desc: 'Panturrilha em pé, panturrilha sentada (pesada), short foot e saltitos progressivos.', app: 'Meta prática: conseguir ~25 elevações unilaterais limpas em pé com controle.' }
+          ]
+        },
+        flashcards: [
+          { id: 'd10f1', front: 'Qual músculo da panturrilha suporta de 6 a 8 vezes o peso corporal durante a corrida?', back: 'O sóleo! Por ser monoarticular e atuar com o joelho flexionado na absorção, ele é o maior gerador de força vertical da corrida.' },
+          { id: 'd10f2', front: 'Como isolar/priorizar o sóleo no treino de musculação?', back: 'Realizando elevação de panturrilha com o joelho flexionado (panturrilha sentada), o que reduz a vantagem mecânica do gastrocnêmio.' },
+          { id: 'd10f3', front: 'Qual a diferença anatômica entre gastrocnêmio e sóleo?', back: 'O gastrocnêmio é biarticular (cruza joelho e tornozelo); o sóleo é monoarticular (cruza apenas o tornozelo).' },
+          { id: 'd10f4', front: 'O que é o mecanismo de molinete (windlass) do pé?', back: 'Na propulsão, a extensão do dedão (hálux) traciona a fáscia plantar, elevando o arco e tornando o pé uma alavanca rígida para empurrar o solo.' },
+          { id: 'd10f5', front: 'Para que serve o exercício "short foot" (pé curto)?', back: 'Para fortalecer a musculatura intrínseca do pé, melhorando o controle ativo do arco plantar sem garra nos dedos.' },
+          { id: 'd10f6', front: 'Qual sintoma clássico alerta para início de tendinopatia de Aquiles?', back: 'Rigidez e dor localizada no tendão ao dar os primeiros passos pela manhã ou no início do treino, que tende a "esquentar" e voltar depois.' }
+        ],
+        quiz: [
+          { q: 'Qual exercício de musculação direciona melhor o estímulo para o músculo SÓLEO?', opts: ['Elevação de panturrilha em pé com joelho totalmente estendido', 'Elevação de panturrilha sentada (joelho flexionado ~90°)', 'Cadeira extensora', 'Abdominal supra'], ans: 1, exp: 'Com o joelho flexionado, o gastrocnêmio (biarticular) perde tensão passiva/ativa e o sóleo assume o trabalho principal.' },
+          { q: 'Qual é a carga aproximada que o sóleo chega a suportar durante a corrida?', opts: ['0,5x o peso corporal', '1x o peso corporal', '6 a 8 vezes o peso corporal', 'Não atua na corrida'], ans: 2, exp: 'Estudos biomecânicos mostram que o sóleo gera de 6 a 8x o peso corporal em força, sendo crucial para propulsão e prevenção de lesões.' },
+          { q: 'O que caracteriza o mecanismo de molinete (windlass) na fase de propulsão?', opts: ['Flexão do joelho no voo.', 'Extensão do dedão tensionando a fáscia plantar para transformar o pé em alavanca rígida.', 'Rotação interna do quadril.', 'Relaxamento total do tornozelo.'], ans: 1, exp: 'A tensão na fáscia plantar via extensão do hálux estabiliza o arco plantar para transmitir força ao solo.' },
+          { isCase: true, q: 'ESTUDO DE CASO: Marcos corre 35 km/semana e sempre sente "queimação" e cansaço extremo nas panturrilhas após o km 8. Na academia, ele só faz agachamento e leg press, nunca treina panturrilha. Qual o ajuste prioritário?', opts: ['Mandar alongar panturrilha por 30 minutos todo dia.', 'Incluir fortalecimento progressivo de panturrilha em pé (gastrocnêmio) e sentada (sóleo) 2x/semana com carga moderada-alta.', 'Trocar o tênis por um com drop zero amanhã.', 'Suspender a corrida por 6 meses.'], ans: 1, exp: 'Exato! Fortalecer diretamente sóleo e gastrocnêmio aumenta a tolerância tecidual e elimina a fadiga precoce nas panturrilhas.' }
+        ],
+        summary: [
+          'O sóleo suporta 6–8x o peso corporal na corrida e precisa de treino específico com joelho flexionado (sentado).',
+          'O tendão de Aquiles atua como mola elástica; rigidez matinal é sinal precoce de sobrecarga.',
+          'A musculatura intrínseca do pé e o mecanismo windlass garantem absorção inicial e propulsão rígida.'
+        ]
+      },
+
+      // ==================== DIA 11 ====================
+      {
+        id: 11,
+        module: 'Módulo 2 • Biomecânica e Força',
+        title: 'Quadril, Glúteos e Estabilidade Pélvica',
+        lesson: {
+          intro: 'Como a corrida é feita sempre sobre uma perna de cada vez, a pelve tende naturalmente a cair para o lado sem apoio. Quem segura essa estrutura no lugar — protegendo o joelho e a lombar — são os músculos do quadril, em especial o glúteo médio e o glúteo máximo.',
+          blocks: [
+            { tag: 'Plano Frontal', title: 'Glúteo Médio, Queda Pélvica e Valgo Dinâmico', text: 'No apoio unilateral, o glúteo médio (e mínimo) contrai para manter a pelve nivelada. Quando está fraco ou fadigado, ocorre queda pélvica contralateral (sinal de Trendelenburg), adução do fêmur e rotação interna, empurrando o joelho para dentro (valgo dinâmico).', coach: 'Na prática da assessoria: valgo dinâmico excessivo está fortemente ligado à dor patelofemoral e à síndrome da banda iliotibial.' },
+            { tag: 'Propulsão', title: 'Glúteo Máximo: Extensor e Rotador Externo', text: 'O glúteo máximo é o grande motor de extensão do quadril (empurrar a perna para trás na propulsão) e também ajuda a frear a rotação interna do fêmur na aterrissagem. Glúteo fraco sobrecarrega isquiotibiais e lombar.', coach: 'Na prática da assessoria: em subidas e tiros fortes, a demanda sobre o glúteo máximo dispara.' },
+            { tag: 'Avaliação & Treino', title: 'Testes de Campo e Exercícios-Chave', text: 'Dois testes rápidos de campo: Agachamento Unilateral (Single-Leg Squat) e Descida do Degrau (Step-Down). Observe se o quadril cai ou o joelho entra. Exercícios-chave: elevação pélvica (hip thrust), levantamento terra (bilateral e unilateral), step-down controlado e abdução com faixa elástica.', formula: 'Estabilidade no Apoio Unilateral = Pelve Nivelada + Joelho Alinhado ao 2º Dedo' }
+          ]
+        },
+        diagram: {
+          title: 'Vista Frontal no Apoio Unilateral: Estável vs. Queda Pélvica',
+          caption: 'Glúteo médio forte mantém a pelve nivelada e o joelho alinhado; fraqueza gera queda pélvica e valgo dinâmico.',
+          svg: `<svg viewBox="0 0 600 235" role="img" aria-label="Estabilidade pélvica e valgo dinâmico">
+            <rect x="18" y="14" width="564" height="206" rx="10" fill="var(--surface)" stroke="var(--border)" stroke-width="1.5"/>
+            <line x1="300" y1="24" x2="300" y2="208" stroke="var(--border)" stroke-dasharray="4 4"/>
+
+            <!-- Esquerda: Estável -->
+            <text x="158" y="38" text-anchor="middle" font-size="11.5" font-weight="800" fill="#10b981">ESTÁVEL (GLÚTEO MÉDIO FORTE)</text>
+            <line x1="115" y1="76" x2="201" y2="76" stroke="#10b981" stroke-width="6" stroke-linecap="round"/>
+            <circle cx="128" cy="76" r="5" fill="#ffd600"/>
+            <!-- Perna de apoio alinhada -->
+            <line x1="128" y1="76" x2="128" y2="132" stroke="var(--text)" stroke-width="5"/>
+            <circle cx="128" cy="132" r="6" fill="#10b981"/>
+            <line x1="128" y1="132" x2="128" y2="188" stroke="var(--text)" stroke-width="5"/>
+            <!-- Perna livre -->
+            <line x1="188" y1="76" x2="195" y2="125" stroke="var(--text-muted)" stroke-width="4" stroke-dasharray="4 3"/>
+            <text x="158" y="206" text-anchor="middle" font-size="10" font-weight="700" fill="var(--text-muted)">Pelve nivelada • Joelho alinhado</text>
+
+            <!-- Direita: Queda pélvica + valgo -->
+            <text x="442" y="38" text-anchor="middle" font-size="11.5" font-weight="800" fill="#ef4444">QUEDA PÉLVICA + VALGO DINÂMICO</text>
+            <line x1="398" y1="68" x2="486" y2="92" stroke="#ef4444" stroke-width="6" stroke-linecap="round"/>
+            <!-- Perna de apoio em valgo -->
+            <line x1="410" y1="72" x2="436" y2="132" stroke="var(--text)" stroke-width="5"/>
+            <circle cx="436" cy="132" r="6" fill="#ef4444"/>
+            <line x1="436" y1="132" x2="416" y2="188" stroke="var(--text)" stroke-width="5"/>
+            <!-- Perna livre caída -->
+            <line x1="474" y1="88" x2="480" y2="138" stroke="var(--text-muted)" stroke-width="4" stroke-dasharray="4 3"/>
+            <text x="442" y="206" text-anchor="middle" font-size="10" font-weight="700" fill="#ef4444">Quadril cai • Joelho entra (Valgo)</text>
+          </svg>`
+        },
+        mindMap: {
+          center: 'Quadril & Glúteos',
+          nodes: [
+            { id: 'n1', label: 'Glúteo Médio\n(Plano Frontal)', x: 300, y: 38, title: 'Estabilizador da Pelve', desc: 'Impede a queda contralateral do quadril durante o apoio unilateral na corrida.', app: 'Fundamental para prevenir sobrecarga lateral no joelho e quadril.' },
+            { id: 'n2', label: 'Queda Pélvica\n& Valgo', x: 95, y: 112, title: 'Trendelenburg e Valgo Dinâmico', desc: 'Queda do quadril associada à adução/rotação interna do fêmur, jogando o joelho para dentro.', app: 'Avalie filmando o aluno por trás correndo ou fazendo step-down.' },
+            { id: 'n3', label: 'Glúteo Máximo\n(Propulsão)', x: 505, y: 112, title: 'Motor de Extensão do Quadril', desc: 'Impulsiona o corpo à frente e controla a rotação interna do fêmur na aterrissagem.', app: 'Treine com levantamento terra, elevação pélvica e avanço.' },
+            { id: 'n4', label: 'Testes de\nCampo', x: 165, y: 218, title: 'Single-Leg Squat & Step-Down', desc: 'Testes simples sem equipamento para identificar assimetrias e falta de controle motor.', app: 'Aplique na avaliação inicial da assessoria e reavalie após 8 semanas.' },
+            { id: 'n5', label: 'Exercícios\nUnilaterais', x: 435, y: 218, title: 'Transferência para Corrida', desc: 'Terra unilateral, step-down, búlgaro e abdução com elástico replicam o apoio único da corrida.', app: 'Priorize qualidade de alinhamento antes de subir a carga.' }
+          ]
+        },
+        flashcards: [
+          { id: 'd11f1', front: 'Qual músculo é o principal responsável por evitar a queda da pelve no apoio unilateral?', back: 'O glúteo médio (auxiliado pelo glúteo mínimo).' },
+          { id: 'd11f2', front: 'O que é valgo dinâmico do joelho na corrida?', back: 'É o deslocamento medial (para dentro) do joelho durante a fase de apoio, frequentemente ligado à queda pélvica e rotação interna do fêmur.' },
+          { id: 'd11f3', front: 'Qual é o papel do glúteo máximo na biomecânica da corrida?', back: 'É o principal extensor do quadril (propulsão) e atua excentricamente freando a flexão e rotação interna do fêmur na aterrissagem.' },
+          { id: 'd11f4', front: 'Cite dois testes práticos de campo para avaliar a estabilidade pélvica de um corredor.', back: 'Single-Leg Squat (agachamento unilateral) e Step-Down (descida controlada de um degrau).' },
+          { id: 'd11f5', front: 'Por que exercícios unilaterais (como terra unilateral e step-down) são tão valiosos para corredores?', back: 'Porque a corrida ocorre 100% em apoio unilateral, exigindo estabilidade pélvica no plano frontal que exercícios bilaterais não desafiam igual.' },
+          { id: 'd11f6', front: 'A quais duas lesões comuns a fraqueza de glúteo médio está frequentemente associada?', back: 'Dor patelofemoral (frente do joelho) e Síndrome da Banda Iliotibial (dor na lateral do joelho).' }
+        ],
+        quiz: [
+          { q: 'Durante o apoio unilateral na corrida, a fraqueza do glúteo médio tende a provocar:', opts: ['Aumento da extensão do dedão.', 'Queda pélvica contralateral e valgo dinâmico do joelho.', 'Hipertrofia do bíceps.', 'Bloqueio do tornozelo em flexão plantar.'], ans: 1, exp: 'Sem estabilização do glúteo médio no plano frontal, a pelve cai para o lado oposto e o fêmur aduz/roda internamente.' },
+          { q: 'Qual teste simples de campo permite observar rapidamente o controle do joelho e pelve na aterrissagem?', opts: ['Flexão de braço', 'Step-Down (descida controlada do degrau)', 'Supino reto', 'Teste de flexibilidade de ombro'], ans: 1, exp: 'O Step-Down exige controle excêntrico unilateral muito parecido com a fase de absorção da corrida.' },
+          { q: 'Qual combinação de exercícios trabalha de forma completa glúteo máximo e glúteo médio para corredores?', opts: ['Apenas cadeira extensora e rosca direta.', 'Elevação pélvica, levantamento terra unilateral, step-down e abdução de quadril.', 'Apenas alongamento de posterior.', 'Corrida leve todo dia sem musculação.'], ans: 1, exp: 'Combina força máxima de extensão do quadril com estabilidade unilateral no plano frontal.' },
+          { isCase: true, q: 'ESTUDO DE CASO: No vídeo de costas, você vê que o quadril esquerdo de Beatriz cai toda vez que ela apoia a perna direita, e o joelho direito entra para dentro. Ela sente dor na lateral do joelho direito após 6 km. O que priorizar?', opts: ['Fortalecer glúteo médio e máximo (com foco em controle unilateral como step-down, abdução e terra unilateral) + ajustar temporariamente o volume.', 'Mandar correr mais rápido para passar logo.', 'Fazer apenas abdominal prancha.', 'Trocar a pisada para antepé imediatamente.'], ans: 0, exp: 'Na mosca! O achado visual (queda pélvica + valgo) explica a sobrecarga lateral no joelho; o fortalecimento específico do quadril resolve a causa raiz.' }
+        ],
+        summary: [
+          'Glúteo médio estabiliza a pelve no plano frontal, evitando queda pélvica e valgo dinâmico.',
+          'Glúteo máximo é o motor de extensão do quadril e protege isquiotibiais e lombar.',
+          'Avalie com Single-Leg Squat e Step-Down e priorize exercícios unilaterais na ficha de força.'
+        ]
+      },
+
+      // ==================== DIA 12 ====================
+      {
+        id: 12,
+        module: 'Módulo 2 • Biomecânica e Força',
+        title: 'Quadríceps, Isquiotibiais e Core na Corrida',
+        lesson: {
+          intro: 'Além de panturrilha e glúteos, o corredor depende de três grandes sistemas musculares que trabalham em sinergia: o quadríceps como amortecedor, os isquiotibiais como freio e propulsor em velocidade, e o core como ponte de transmissão de força.',
+          blocks: [
+            { tag: 'Amortecedor', title: 'Quadríceps: Ação Excêntrica na Aterrissagem', text: 'Na fase de absorção, o quadríceps contrai excentricamente para controlar a flexão do joelho e absorver o impacto — especialmente em descidas e provas longas. Quadríceps fraco perde capacidade de absorção e gera fadiga precoce e dor patelofemoral.', coach: 'Na prática da assessoria: agachamento búlgaro e avanço são superiores à cadeira extensora isolada por integrarem quadril, joelho e equilíbrio.' },
+            { tag: 'Velocidade & Proteção', title: 'Isquiotibiais: Balanço Terminal e Extensão', text: 'No final da fase de balanço (antes do pé tocar o chão), os isquiotibiais trabalham em forte ação excêntrica para desacelerar a perna que avança; no contato, auxiliam o glúteo na extensão do quadril. É no balanço terminal em sprints que ocorrem a maioria dos estiramentos.', coach: 'Na prática da assessoria: a flexão nórdica (nordic hamstring) e o stiff/terra romeno reduzem drasticamente lesões de posterior.' },
+            { tag: 'Transmissão de Força', title: 'Core: Estabilidade Antirrotação e Antiflexão', text: 'O papel do core na corrida não é fazer centenas de flexões de tronco (abdominais tradicionais), mas sim resistir a rotações excessivas e inclinações laterais (estabilidade antirrotação e antiflexão), transferindo força das pernas sem desperdiçar energia.', formula: 'Core na Corrida = Estabilidade (Antirrotação + Antiflexão), não "tanquinho"', coach: 'Na prática da assessoria: priorize pranchas (frontal e lateral), dead bug e pallof press.' }
+          ]
+        },
+        diagram: {
+          title: 'Sinergia de Forças: Quadríceps, Isquiotibiais e Core',
+          caption: 'Cada grupo cumpre uma função mecânica específica entre absorção, controle do balanço e estabilidade do tronco.',
+          svg: `<svg viewBox="0 0 600 230" role="img" aria-label="Função de quadríceps, isquiotibiais e core">
+            <rect x="18" y="14" width="564" height="202" rx="10" fill="var(--surface)" stroke="var(--border)" stroke-width="1.5"/>
+
+            <!-- 3 cards vetoriais -->
+            <rect x="34" y="34" width="166" height="162" rx="10" fill="#3b82f6" fill-opacity="0.12" stroke="#3b82f6"/>
+            <text x="117" y="58" text-anchor="middle" font-size="12" font-weight="800" fill="var(--text)">QUADRÍCEPS</text>
+            <text x="117" y="80" text-anchor="middle" font-size="10.5" font-weight="700" fill="#3b82f6">Ação Excêntrica</text>
+            <text x="117" y="102" text-anchor="middle" font-size="10" fill="var(--text-muted)">Absorve impacto na</text>
+            <text x="117" y="116" text-anchor="middle" font-size="10" fill="var(--text-muted)">aterrissagem e descidas</text>
+            <rect x="48" y="142" width="138" height="38" rx="8" fill="var(--surface)"/>
+            <text x="117" y="159" text-anchor="middle" font-size="10" font-weight="700" fill="var(--text)">Agach. Búlgaro</text>
+            <text x="117" y="173" text-anchor="middle" font-size="10" font-weight="700" fill="var(--text)">Avanço / Passada</text>
+
+            <rect x="217" y="34" width="166" height="162" rx="10" fill="#ef4444" fill-opacity="0.12" stroke="#ef4444"/>
+            <text x="300" y="58" text-anchor="middle" font-size="12" font-weight="800" fill="var(--text)">ISQUIOTIBIAIS</text>
+            <text x="300" y="80" text-anchor="middle" font-size="10.5" font-weight="700" fill="#ef4444">Freio + Propulsão</text>
+            <text x="300" y="102" text-anchor="middle" font-size="10" fill="var(--text-muted)">Desacelera balanço final</text>
+            <text x="300" y="116" text-anchor="middle" font-size="10" fill="var(--text-muted)">e estende o quadril</text>
+            <rect x="231" y="142" width="138" height="38" rx="8" fill="var(--surface)"/>
+            <text x="300" y="159" text-anchor="middle" font-size="10" font-weight="700" fill="var(--text)">Flexão Nórdica</text>
+            <text x="300" y="173" text-anchor="middle" font-size="10" font-weight="700" fill="var(--text)">Stiff / Mesa Flexora</text>
+
+            <rect x="400" y="34" width="166" height="162" rx="10" fill="#ffd600" fill-opacity="0.18" stroke="#d97706"/>
+            <text x="483" y="58" text-anchor="middle" font-size="12" font-weight="800" fill="var(--text)">CORE</text>
+            <text x="483" y="80" text-anchor="middle" font-size="10.5" font-weight="700" fill="#d97706">Antirrotação</text>
+            <text x="483" y="102" text-anchor="middle" font-size="10" fill="var(--text-muted)">Transfere força sem</text>
+            <text x="483" y="116" text-anchor="middle" font-size="10" fill="var(--text-muted)">desperdiçar energia</text>
+            <rect x="414" y="142" width="138" height="38" rx="8" fill="var(--surface)"/>
+            <text x="483" y="159" text-anchor="middle" font-size="10" font-weight="700" fill="var(--text)">Pallof Press</text>
+            <text x="483" y="173" text-anchor="middle" font-size="10" font-weight="700" fill="var(--text)">Dead Bug / Pranchas</text>
+          </svg>`
+        },
+        mindMap: {
+          center: 'Coxa & Core',
+          nodes: [
+            { id: 'n1', label: 'Quadríceps\n(Excêntrico)', x: 300, y: 38, title: 'Absorção no Joelho', desc: 'Controla a flexão do joelho na aterrissagem; altamente exigido em descidas e final de maratonas.', app: 'Búlgaro e avanço constroem força excêntrica funcional.' },
+            { id: 'n2', label: 'Isquiotibiais\n(Balanço)', x: 95, y: 112, title: 'Desaceleração Terminal', desc: 'Freiam a extensão do joelho antes do contato e ajudam a puxar o quadril na propulsão.', app: 'Essenciais para prevenir estiramentos em tiros rápidos.' },
+            { id: 'n3', label: 'Core\nAntirrotação', x: 505, y: 112, title: 'Estabilidade do Tronco', desc: 'Evita torções e colapso postural quando o braço e a perna oposta balançam.', app: 'Pallof press e prancha lateral têm alta transferência para corrida.' },
+            { id: 'n4', label: 'Flexão\nNórdica', x: 165, y: 218, title: 'Fortalecimento Excêntrico Posterior', desc: 'Um dos exercícios com maior evidência científica na prevenção de lesões de isquiotibiais.', app: 'Comece com poucas repetições (2×4–5) para evitar DMIT excessiva.' },
+            { id: 'n5', label: 'Fadiga em\nDescidas', x: 435, y: 218, title: 'Dano Excêntrico no Quadríceps', desc: 'Correr em descidas multiplica a carga excêntrica no quadríceps, gerando DMIT intensa.', app: 'Treinar força de quadríceps protege o atleta em provas com altimetria.' }
+          ]
+        },
+        flashcards: [
+          { id: 'd12f1', front: 'Qual a principal função do quadríceps na fase de apoio da corrida?', back: 'Contração excêntrica para controlar a flexão do joelho e absorver o impacto da aterrissagem (especialmente em descidas).' },
+          { id: 'd12f2', front: 'Em qual momento da passada os isquiotibiais sofrem maior risco de estiramento em velocidade?', back: 'No final da fase de balanço (balanço terminal), quando contraem excentricamente em alongamento máximo para desacelerar a perna.' },
+          { id: 'd12f3', front: 'Qual é o papel funcional do core para um corredor?', back: 'Estabilidade antirrotação e antiflexão, transferindo força entre membros inferiores e superiores sem desperdiçar energia.' },
+          { id: 'd12f4', front: 'Por que o Pallof Press e o Dead Bug são mais específicos para corrida que 200 abdominais supra?', back: 'Porque treinam o core para resistir a movimentos indesejados (antirrotação e antiextensão lombar) enquanto os membros se movem.' },
+          { id: 'd12f5', front: 'Por que o agachamento búlgaro é excelente para corredores?', back: 'Trabalha quadríceps e glúteos em apoio unilateral com grande demanda de estabilidade pélvica e controle excêntrico.' },
+          { id: 'd12f6', front: 'Qual exercício tem altíssima evidência na prevenção de lesões de isquiotibiais?', back: 'A flexão nórdica (nordic hamstring), por desenvolver força excêntrica em grande comprimento muscular.' }
+        ],
+        quiz: [
+          { q: 'Qual grupo muscular atua como principal "amortecedor" excêntrico do joelho durante a aterrissagem e em descidas?', opts: ['Quadríceps', 'Bíceps braquial', 'Peitoral maior', 'Trapézio'], ans: 0, exp: 'O quadríceps freia excentricamente a flexão do joelho na aterrissagem; em descidas essa carga aumenta muito.' },
+          { q: 'Sobre o treinamento de core para corredores, qual abordagem é mais funcional?', opts: ['Fazer 300 flexões de tronco rápidas todo dia.', 'Priorizar estabilidade antirrotação e antiflexão (pranchas, dead bug, pallof press).', 'Evitar qualquer trabalho de core.', 'Treinar core apenas com carga máxima de supino.'], ans: 1, exp: 'Na corrida, o tronco precisa se manter estável contra forças rotacionais das passadas.' },
+          { q: 'Em qual fase da corrida os isquiotibiais fazem forte trabalho excêntrico para desacelerar a perna antes do toque no solo?', opts: ['Balanço terminal', 'Apoio médio', 'Repouso sentado', 'Apenas na caminhada'], ans: 0, exp: 'No balanço terminal, os isquiotibiais freiam a extensão rápida do joelho preparando a perna para o contato.' },
+          { isCase: true, q: 'ESTUDO DE CASO: Um corredor de 10 km sofreu dois estiramentos leves de posterior da coxa nos últimos 6 meses sempre que fazia tiros de 400 m. Ele nunca faz força para posteriores. Qual a recomendação?', opts: ['Proibir tiros para sempre.', 'Incluir fortalecimento excêntrico progressivo de isquiotibiais (ex.: stiff/terra romeno e flexão nórdica) + glúteo máximo 2x/semana.', 'Fazer apenas cadeira extensora.', 'Correr mais devagar sem fortalecer.'], ans: 1, exp: 'Exato! Aumentar a força excêntrica dos isquiotibiais e a participação do glúteo máximo protege diretamente contra novos estiramentos.' }
+        ],
+        summary: [
+          'Quadríceps absorve impacto excentricamente (búlgaro e avanço são ouro para corredores).',
+          'Isquiotibiais desaceleram o balanço terminal e auxiliam na propulsão (stiff e flexão nórdica protegem contra estiramentos).',
+          'Core na corrida = estabilidade antirrotação e antiflexão (pranchas, dead bug e pallof press).'
+        ]
+      },
+
+      // ==================== DIA 13 ====================
+      {
+        id: 13,
+        module: 'Módulo 2 • Biomecânica e Força',
+        title: 'Força Máxima vs. Resistência Muscular',
+        lesson: {
+          intro: 'Um dos maiores erros na musculação para corredores é prescrever "3 séries de 20 repetições com peso leve" sob a desculpa de que a corrida é um esporte de resistência. A ciência do esporte mostra exatamente o oposto.',
+          blocks: [
+            { tag: 'Quebrando o Mito', title: 'Por que 3×20 leve transfere pouco para a corrida?', text: 'A resistência aeróbia muscular o corredor já treina dando milhares de passos na rua! Séries longas com carga leve geram muita fadiga metabólica, recrutam poucas fibras de alto limiar e quase não aumentam a força máxima nem a rigidez tendínea.', coach: 'Na prática da assessoria: use a musculação para dar ao corpo o estímulo que a corrida NÃO dá — tensão mecânica alta!' },
+            { tag: 'Ouro Científico', title: 'Adaptações Neurais da Força Pesada', text: 'Treinar com cargas moderadas a altas (75–85% de 1RM, 4 a 6 repetições) promove adaptações neurais: maior Taxa de Desenvolvimento de Força (RFD), recrutamento de unidades motoras de alto limiar e maior rigidez tendínea — melhorando a Economia de Corrida em 3% a 8% sem ganho excessivo de peso.', coach: 'Na prática da assessoria: mais força relativa significa que cada passada passa a representar um % menor da sua força máxima (menos fadiga).' },
+            { tag: 'Prescrição Prática', title: 'Como Dosar sem Travar a Corrida (RIR 2–3)', text: 'Frequência ideal: 2x/semana (1x/sem mantém ganhos na fase de pico). Volume: 3 a 4 séries de 4 a 6 reps nos exercícios multiarticulares (terra, búlgaro, agachamento, panturrilha), sempre mantendo 2 a 3 repetições na reserva (RIR 2–3) — longe da falha concêntrica extrema!', formula: 'Força para Corredores: 2x/sem • 3–4 séries × 4–6 reps • 75–85% 1RM • RIR 2–3' }
+          ]
+        },
+        diagram: {
+          title: 'Espectro de Cargas (%1RM vs. Reps) para Corredores',
+          caption: 'A zona de 75–85% 1RM (4–6 reps, longe da falha) maximiza força relativa e Economia de Corrida com menor fadiga metabólica.',
+          svg: `<svg viewBox="0 0 600 225" role="img" aria-label="Espectro de cargas na musculação para corredores">
+            <rect x="18" y="14" width="564" height="196" rx="10" fill="var(--surface)" stroke="var(--border)" stroke-width="1.5"/>
+
+            <!-- Barra espectro -->
+            <rect x="40" y="58" width="165" height="62" rx="8" fill="#10b981" fill-opacity="0.22" stroke="#10b981" stroke-width="2.5"/>
+            <text x="122" y="82" text-anchor="middle" font-size="11.5" font-weight="800" fill="#10b981">ZONA ÓTIMA (FORÇA)</text>
+            <text x="122" y="100" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--text)">75–85% 1RM • 4–6 reps</text>
+
+            <rect x="217" y="58" width="165" height="62" rx="8" fill="#ffd600" fill-opacity="0.18" stroke="#d97706"/>
+            <text x="299" y="82" text-anchor="middle" font-size="11.5" font-weight="800" fill="#d97706">TRANSIÇÃO / BASE</text>
+            <text x="299" y="100" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--text)">65–75% 1RM • 8–12 reps</text>
+
+            <rect x="394" y="58" width="165" height="62" rx="8" fill="#9ca3af" fill-opacity="0.18" stroke="#6b7280" stroke-dasharray="4 3"/>
+            <text x="476" y="82" text-anchor="middle" font-size="11.5" font-weight="800" fill="var(--text-muted)">BAIXA TRANSFERÊNCIA</text>
+            <text x="476" y="100" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--text-muted)">&lt;60% 1RM • 15–25 reps</text>
+
+            <g font-size="10" text-anchor="middle" fill="var(--text-muted)">
+              <text x="122" y="142">↑ RFD e Rigidez Tendínea</text>
+              <text x="122" y="156">↑ Economia de Corrida</text>
+              <text x="299" y="142">Boa p/ adaptação técnica</text>
+              <text x="299" y="156">de iniciantes na academia</text>
+              <text x="476" y="142">Alta fadiga metabólica</text>
+              <text x="476" y="156">Pouco ganho de força max.</text>
+            </g>
+
+            <text x="300" y="192" text-anchor="middle" font-size="10.5" font-weight="800" fill="var(--text)">Regra Prática: Sempre manter RIR 2–3 (longe da falha) para não gerar DMIT excessiva</text>
+          </svg>`
+        },
+        mindMap: {
+          center: 'Força Máxima',
+          nodes: [
+            { id: 'n1', label: 'Por que NÃO\n3×20 leve?', x: 300, y: 38, title: 'Baixa Transferência', desc: 'A corrida já treina resistência local; cargas leves geram fadiga sem elevar força máxima nem rigidez tendínea.', app: 'Após aprender a técnica, progrida a carga em vez de subir repetições.' },
+            { id: 'n2', label: 'Adaptações\nNeurais (RFD)', x: 95, y: 112, title: 'Força Relativa e RFD', desc: 'Aumenta a velocidade de produção de força e recrutamento motor sem hipertrofia indesejada.', app: 'Cada passada custa menos % da força máxima do atleta.' },
+            { id: 'n3', label: 'Prescrição\n4–6 reps', x: 505, y: 112, title: 'Zona de 75–85% 1RM', desc: '3 a 4 séries de 4 a 6 repetições com descanso de 2–3 minutos entre séries.', app: '2 sessões curtas (35–45 min) por semana já transformam o corredor.' },
+            { id: 'n4', label: 'RIR 2–3\n(Sem Falha)', x: 165, y: 218, title: 'Repetições na Reserva', desc: 'Parar 2 a 3 reps antes da falha entrega estímulo neural máximo com muito menos dano muscular.', app: 'Permite treinar forte na academia sem destruir a corrida do dia seguinte.' },
+            { id: 'n5', label: 'Iniciante\nna Força', x: 435, y: 218, title: 'Progressão Segura', desc: 'Corredor que nunca pegou peso começa 4–6 semanas em 8–12 reps leves/moderadas para dominar técnica.', app: 'Técnica impecável primeiro, carga pesada depois.' }
+          ]
+        },
+        flashcards: [
+          { id: 'd13f1', front: 'Por que séries de 20 repetições leves têm baixa transferência para corredores?', back: 'Porque a corrida já fornece estímulo de resistência; cargas leves não geram tensão suficiente para melhorar força máxima, RFD ou rigidez tendínea.' },
+          { id: 'd13f2', front: 'O que é RFD (Taxa de Desenvolvimento de Força)?', back: 'É a rapidez com que o músculo consegue gerar força — crucial na corrida, onde o pé fica no chão por apenas ~200–280 milissegundos.' },
+          { id: 'd13f3', front: 'Qual faixa de séries, repetições e carga é referência para força máxima em corredores?', back: '2x/semana, 3–4 séries de 4–6 repetições a 75–85% de 1RM, com 2–3 min de descanso.' },
+          { id: 'd13f4', front: 'O que significa treinar com RIR 2–3 e por que isso é vital para corredores?', back: 'Significa encerrar a série podendo fazer ainda 2 a 3 repetições limpas (longe da falha), minimizando DMIT e fadiga residual na corrida.' },
+          { id: 'd13f5', front: 'Como iniciar um corredor que nunca fez musculação?', back: 'Com 4 a 6 semanas de adaptação técnica (2–3 séries de 8–12 reps moderadas) antes de progredir para cargas de força máxima.' },
+          { id: 'd13f6', front: 'Quanto a força pesada + pliometria pode melhorar a Economia de Corrida segundo a literatura?', back: 'Em média de 3% a 8% — ganho expressivo que se traduz em minutos a menos em provas de 10 km a 42 km.' }
+        ],
+        quiz: [
+          { q: 'Por que o treinamento de força para corredores deve evitar ir até a falha muscular concêntrica extrema?', opts: ['Porque a falha reduz o VO2máx permanentemente.', 'Porque ir até a falha aumenta muito a DMIT e a fadiga neuromuscular, prejudicando as sessões de corrida sem trazer ganho extra de força neural.', 'Porque corredores não podem levantar peso.', 'Porque a falha só funciona em braços.'], ans: 1, exp: 'Trabalhar com RIR 2–3 entrega excelente estímulo de força e RFD preservando as pernas para correr bem.' },
+          { q: 'Qual parâmetro de prescrição representa melhor um bloco de força máxima para um corredor já adaptado à musculação?', opts: ['3×25 reps a 40% 1RM até a falha', '3–4×4–6 reps a 75–85% 1RM com RIR 2–3', '1×50 reps sem peso', '6×15 reps todos os dias'], ans: 1, exp: 'Cargas pesadas com poucas repetições e boa técnica geram adaptações neurais e tendíneas sem excesso de fadiga metabólica.' },
+          { q: 'O que é RFD (Taxa de Desenvolvimento de Força)?', opts: ['Tempo total de um longão.', 'Velocidade com que o músculo produz força em frações de segundo.', 'Percentual de gordura corporal.', 'Frequência cardíaca de repouso.'], ans: 1, exp: 'Como o contato do pé na corrida dura menos de 0,3s, produzir força RÁPIDO é determinante.' },
+          { isCase: true, q: 'ESTUDO DE CASO: Um corredor faz musculação 3x/semana estilo fisiculturismo (5 exercícios de perna até a falha, drop-sets e 4×15). Ele vive com as pernas "chumbadas" nos treinos de corrida. Como ajustar?', opts: ['Mandar parar a musculação completamente.', 'Reduzir para 2x/semana, 3–4 exercícios-chave, 3–4×5–6 reps pesadas com RIR 2–3 (sem falha e sem drop-sets).', 'Adicionar mais 2 exercícios até a falha.', 'Trocar corrida por bicicleta.'], ans: 1, exp: 'Ajuste perfeito! Menos volume metabólico e zero falha eliminam a sensação de perna travada e ainda aumentam a força relativa.' }
+        ],
+        summary: [
+          'Corredor já treina resistência correndo; na academia o foco é força máxima (75–85% 1RM, 4–6 reps).',
+          'Força pesada eleva RFD, força relativa e rigidez tendínea sem ganho excessivo de peso.',
+          'Mantenha sempre RIR 2–3 (longe da falha) para não gerar DMIT que sabote a planilha de corrida.'
+        ]
+      },
+
+      // ==================== DIA 14 ====================
+      {
+        id: 14,
+        module: 'Módulo 2 • Biomecânica e Força',
+        title: 'Pliometria, Energia Elástica e Rigidez Tendínea',
+        lesson: {
+          intro: 'Se a força máxima aumenta o tamanho da mola, a pliometria ensina essa mola a disparar rápido. Na corrida, cada passada é um micro-salto pliométrico de curta duração.',
+          blocks: [
+            { tag: 'Mecanismo', title: 'Ciclo Alongamento-Encurtamento (CAE)', text: 'O CAE tem 3 fases: 1) Excêntrica (músculo-tendão alonga armazenando energia elástica), 2) Amortização (transição rapidíssima) e 3) Concêntrica (disparo explosivo). Na corrida, o foco é o CAE RÁPIDO (contato no solo < 250 ms).', formula: 'CAE Rápido (<250 ms) = Amortização Curta → Máximo Retorno Elástico', coach: 'Na prática da assessoria: quanto mais tempo o pé "gruda" no chão no salto, mais energia elástica se perde em forma de calor.' },
+            { tag: 'Progressão Segura', title: 'Volume em Contatos e Escada de Intensidade', text: 'Pliometria se mede em CONTATOS com o solo (não em tempo). Comece com 40 a 60 contatos/sessão de baixa intensidade (pogo jumps / saltitos no lugar, pular corda) 2x/semana antes da força ou em aquecimentos. Só depois progrida para saltos horizontais e unilaterais (hops).', coach: 'Na prática da assessoria: dê a dica verbal "chão quente!" — o aluno deve tocar e sair do solo com mínimo ruído e máxima rigidez.' },
+            { tag: 'Segurança', title: 'Pré-Requisitos e Contraindicações', text: 'Pliometria gera picos elevados de carga tendínea. Pré-requisitos: ausência de dor articular/tendínea aguda e base prévia de força (especialmente panturrilha e controle de joelho). Contraindicada em tendinopatia aguda de Aquiles, canelite ativa ou fratura por estresse.', coach: 'Na prática da assessoria: qualidade sempre vence quantidade — se o salto ficar pesado e barulhento por fadiga, encerre a série!' }
+          ]
+        },
+        diagram: {
+          title: 'Curva Força-Tempo do CAE Rápido (<250 ms)',
+          caption: 'Uma fase de amortização curta preserva a energia elástica armazenada na fase excêntrica para a propulsão.',
+          svg: `<svg viewBox="0 0 600 230" role="img" aria-label="Curva do Ciclo Alongamento-Encurtamento">
+            <rect x="46" y="16" width="528" height="162" rx="8" fill="var(--surface)" stroke="var(--border)" stroke-width="1.5"/>
+
+            <!-- Faixas das 3 fases -->
+            <rect x="80" y="16" width="160" height="162" fill="#3b82f6" fill-opacity="0.12"/>
+            <rect x="240" y="16" width="70" height="162" fill="#ffd600" fill-opacity="0.25"/>
+            <rect x="310" y="16" width="170" height="162" fill="#10b981" fill-opacity="0.14"/>
+
+            <g font-size="10.5" font-weight="800" text-anchor="middle" fill="var(--text)">
+              <text x="160" y="36">1. EXCÊNTRICA</text>
+              <text x="275" y="36">2. AMORT.</text>
+              <text x="395" y="36">3. CONCÊNTRICA</text>
+            </g>
+
+            <!-- Curva força-tempo -->
+            <path d="M56 172 L80 172 Q175 150 245 48 Q275 30 305 48 Q385 150 480 172 L560 172" fill="none" stroke="var(--text)" stroke-width="3.5" stroke-linecap="round"/>
+            <circle cx="275" cy="39" r="5.5" fill="#ffd600" stroke="#111315" stroke-width="2"/>
+
+            <!-- Seta tempo de contato -->
+            <line x1="80" y1="196" x2="480" y2="196" stroke="#10b981" stroke-width="2.5"/>
+            <rect x="200" y="185" width="160" height="22" rx="11" fill="#10b981"/>
+            <text x="280" y="200" text-anchor="middle" font-size="10.5" font-weight="800" fill="#fff">Tempo de Contato &lt; 250 ms</text>
+
+            <text x="38" y="35" text-anchor="end" font-size="10" fill="var(--text-muted)">Força</text>
+            <text x="38" y="175" text-anchor="end" font-size="10" fill="var(--text-muted)">0</text>
+          </svg>`
+        },
+        mindMap: {
+          center: 'Pliometria & CAE',
+          nodes: [
+            { id: 'n1', label: 'CAE Rápido\n(<250 ms)', x: 300, y: 38, title: 'Ciclo Alongamento-Encurtamento', desc: 'Excêntrica + amortização ultracurta + concêntrica. Replica exatamente o contato rápido da corrida.', app: 'Dica prática: "toque leve e rápido, como se o chão estivesse quente".' },
+            { id: 'n2', label: 'Rigidez\nTendínea', x: 95, y: 112, title: 'Stiffness do Tendão', desc: 'Aumenta a capacidade elástica do tendão de Aquiles, reduzindo o gasto de O₂ na corrida.', app: 'Combinação de força pesada + pliometria gera o maior ganho de EC.' },
+            { id: 'n3', label: 'Volume em\nContatos', x: 505, y: 112, title: '40 a 60 Contatos Iniciais', desc: 'Iniciantes começam com 40–60 contatos/sessão (ex.: 3×15 pogo jumps) 2x/semana.', app: 'Faça no início da sessão de força, com o sistema nervoso descansado.' },
+            { id: 'n4', label: 'Escada de\nProgressão', x: 165, y: 218, title: 'Bilateral → Unilateral', desc: 'Pular corda / pogo jumps bilaterais → saltos horizontais → saltos unilaterais (hops).', app: 'Só avance de nível após semanas sem dor e com aterrissagem silenciosa.' },
+            { id: 'n5', label: 'Contra-\nindicações', x: 435, y: 218, title: 'Quando NÃO Fazer', desc: 'Evite em tendinopatia aguda, canelite ativa, dor articular ou fadiga extrema.', app: 'Pliometria é estímulo neural de qualidade, nunca treino para exaurir.' }
+          ]
+        },
+        flashcards: [
+          { id: 'd14f1', front: 'Quais são as 3 fases do Ciclo Alongamento-Encurtamento (CAE)?', back: '1) Fase excêntrica (pré-alongamento), 2) Fase de amortização (transição) e 3) Fase concêntrica (impulso).' },
+          { id: 'd14f2', front: 'Qual o tempo de contato no solo que caracteriza o CAE rápido (específico da corrida)?', back: 'Menos de 250 milissegundos (<250 ms).' },
+          { id: 'd14f3', front: 'Por que a fase de amortização deve ser a mais curta possível na pliometria?', back: 'Porque se a transição demorar, a energia elástica armazenada na fase excêntrica se dissipa em forma de calor.' },
+          { id: 'd14f4', front: 'Qual é o volume inicial seguro de contatos por sessão de pliometria para um corredor?', back: 'Cerca de 40 a 60 contatos de baixa intensidade (como pogo jumps ou pular corda), 2x/semana.' },
+          { id: 'd14f5', front: 'Em que momento do treino de força a pliometria deve ser feita?', back: 'No início da sessão (após o aquecimento), quando o sistema nervoso está descansado para garantir máxima velocidade e qualidade.' },
+          { id: 'd14f6', front: 'Quando a pliometria está contraindicada para um corredor?', back: 'Na presença de dores tendíneas agudas (ex.: Aquiles), canelite ativa, suspeita de fratura por estresse ou ausência de base prévia de força.' }
+        ],
+        quiz: [
+          { q: 'Qual é o foco principal de uma sessão de pliometria para corredores de rua?', opts: ['Fazer 500 saltos até a exaustão total.', 'Estimular o CAE rápido (<250 ms) com qualidade, baixo volume inicial (40–60 contatos) e máxima rigidez elástica.', 'Substituir todos os longões.', 'Treinar exclusivamente hipertrofia de braços.'], ans: 1, exp: 'Pliometria busca eficiência elástica e neural, não exaustão metabólica.' },
+          { q: 'O que acontece se o corredor demorar muito tempo no chão (amortização longa) durante um salto pliométrico?', opts: ['Armazena o dobro de energia.', 'Perde a energia elástica acumulada em forma de calor, reduzindo o efeito mola.', 'Aumenta o VO2máx instantaneamente.', 'Elimina a fase concêntrica.'], ans: 1, exp: 'Amortização curta é o segredo do CAE rápido.' },
+          { q: 'Qual é a progressão mais segura de exercícios pliométricos para um corredor?', opts: ['Saltos em profundidade de 1 metro no primeiro dia.', 'Pogo jumps / saltitos bilaterais leves → saltos horizontais → saltos unilaterais (hops).', 'Apenas saltos unilaterais com barra nas costas.', 'Fazer pliometria após 2 horas de longão.'], ans: 1, exp: 'Sempre evolua de bilateral e baixa intensidade para unilateral e maior impacto ao longo das semanas.' },
+          { isCase: true, q: 'ESTUDO DE CASO: Lucas está com dor aguda no tendão de Aquiles há 5 dias, mas quer fazer 100 saltos unilaterais no treino de hoje "para fortalecer o tendão". Qual sua conduta?', opts: ['Liberar os 100 saltos unilaterais.', 'Contraindicar a pliometria na fase aguda, reduzir a carga de corrida e iniciar reabilitação/fortalecimento lento e controlado conforme tolerância (ou encaminhar ao fisioterapeuta).', 'Aumentar para 200 saltos.', 'Mandar correr na areia fofa.'], ans: 1, exp: 'Correto! Pliometria em tendão agudamente irritado agrava a lesão; primeiro acalme o tecido e reconstrua tolerância com força controlada.' }
+        ],
+        summary: [
+          'CAE rápido (<250 ms) exige fase de amortização ultracurta para reciclar energia elástica.',
+          'Comece com 40–60 contatos de baixa intensidade (pogo jumps) no início da sessão, 2x/semana.',
+          'Pliometria exige ausência de dor aguda e base de força; qualidade sempre vence fadiga.'
+        ]
+      },
+
+      // ==================== DIA 15 ====================
+      {
+        id: 15,
+        module: 'Módulo 2 • Biomecânica e Força',
+        title: 'Lesões por Sobrecarga e Integração Semanal',
+        lesson: {
+          intro: 'Quase todas as lesões na corrida têm a mesma raiz: erro de gestão de carga. Entender a balança entre Capacidade Tecidual e Carga Aplicada — e saber encaixar força e corrida na mesma semana — fecha com chave de ouro sua base de Biomecânica e Força.',
+          blocks: [
+            { tag: 'Modelo Central', title: 'Capacidade Tecidual vs. Carga Aplicada', text: 'A lesão por sobrecarga ocorre quando a carga aplicada (volume + intensidade + terreno) ultrapassa a capacidade atual de ossos, tendões e músculos. Prevenir lesões significa duas ações simultâneas: 1) controlar picos bruscos de carga na planilha e 2) elevar a capacidade tecidual com força.', formula: 'Carga Aplicada ≤ Capacidade Tecidual = Adaptação  |  Carga > Capacidade = Lesão' },
+            { tag: 'As 5 Clássicas', title: 'Sinais de Alerta nas 5 Lesões Mais Comuns', text: '• Canelite (MTSS): dor difusa na borda medial da tíbia (atenção: dor pontual e que piora ao saltar pode indicar fratura por estresse!).\n• Dor Patelofemoral: dor na frente do joelho em descidas/escadas.\n• Tendinopatia de Aquiles: rigidez matinal e dor no tendão.\n• Fascite Plantar: pontada na sola/calcanhar nos primeiros passos do dia.\n• Banda Iliotibial: dor em pontada na lateral do joelho após alguns km.', coach: 'Na prática da assessoria: dor que altera a mecânica da passada ou piora durante o treino exige ajuste imediato de carga (e encaminhamento ao fisioterapeuta/médico).' },
+            { tag: 'Arquitetura Semanal', title: 'Integrando Força + Corrida ("Dias Duros Juntos")', text: 'A estratégia mais eficiente é "dias duros juntos, dias fáceis fáceis": coloque a força pesada no mesmo dia do treino de qualidade (ex.: corrida forte de manhã, força à noite com ≥6h de intervalo — ou força logo após), deixando o dia seguinte para rodagem leve ou descanso real. Na semana da prova (taper), corte o volume de força em ~50% e faça a última sessão 4–5 dias antes.', coach: 'Na prática da assessoria: nunca coloque força pesada de pernas na véspera de um treino de tiros ou longão-chave!' }
+          ]
+        },
+        diagram: {
+          title: 'Balança da Lesão + Grade Semanal Integrada (4 Corridas + 2 Forças)',
+          caption: 'Agrupar dias duros protege a recuperação dos dias fáceis e maximiza a adaptação semanal.',
+          svg: `<svg viewBox="0 0 600 240" role="img" aria-label="Balança de carga e grade semanal integrada">
+            <rect x="16" y="12" width="568" height="92" rx="10" fill="var(--surface)" stroke="var(--border)" stroke-width="1.5"/>
+            <text x="300" y="34" text-anchor="middle" font-size="11.5" font-weight="800" fill="var(--text)">1. EQUAÇÃO DA PREVENÇÃO DE LESÕES</text>
+            <rect x="34" y="46" width="225" height="44" rx="8" fill="#10b981" fill-opacity="0.16" stroke="#10b981"/>
+            <text x="146" y="66" text-anchor="middle" font-size="11" font-weight="800" fill="#10b981">CAPACIDADE TECIDUAL ↑</text>
+            <text x="146" y="81" text-anchor="middle" font-size="9.5" fill="var(--text-muted)">Força + Pliometria + Sono</text>
+
+            <text x="300" y="74" text-anchor="middle" font-size="18" font-weight="800" fill="var(--text)">≥</text>
+
+            <rect x="341" y="46" width="225" height="44" rx="8" fill="#ffd600" fill-opacity="0.22" stroke="#d97706"/>
+            <text x="453" y="66" text-anchor="middle" font-size="11" font-weight="800" fill="#d97706">CARGA APLICADA</text>
+            <text x="453" y="81" text-anchor="middle" font-size="9.5" fill="var(--text-muted)">Volume + Intensidade + Terreno</text>
+
+            <!-- Grade Semanal -->
+            <rect x="16" y="114" width="568" height="114" rx="10" fill="var(--surface)" stroke="var(--border)" stroke-width="1.5"/>
+            <text x="300" y="135" text-anchor="middle" font-size="11.5" font-weight="800" fill="var(--text)">2. EXEMPLO DE SEMANA: "DIAS DUROS JUNTOS, DIAS FÁCEIS FÁCEIS"</text>
+
+            <g font-size="9.5" font-weight="700" text-anchor="middle">
+              <rect x="28" y="146" width="72" height="70" rx="7" fill="var(--surface-alt)"/>
+              <text x="64" y="164" fill="var(--text)">SEG</text><text x="64" y="186" fill="var(--text-muted)">Descanso</text><text x="64" y="200" fill="var(--text-muted)">ou Mobil.</text>
+
+              <rect x="106" y="146" width="72" height="70" rx="7" fill="#ef4444" fill-opacity="0.16" stroke="#ef4444"/>
+              <text x="142" y="164" fill="#ef4444">TER (DURO)</text><text x="142" y="184" fill="var(--text)">Qualidade</text><text x="142" y="200" fill="#d97706">+ Força 1</text>
+
+              <rect x="184" y="146" width="72" height="70" rx="7" fill="#10b981" fill-opacity="0.15" stroke="#10b981"/>
+              <text x="220" y="164" fill="#10b981">QUA</text><text x="220" y="186" fill="var(--text)">Rodagem</text><text x="220" y="200" fill="var(--text-muted)">Leve (Z2)</text>
+
+              <rect x="262" y="146" width="72" height="70" rx="7" fill="#ef4444" fill-opacity="0.16" stroke="#ef4444"/>
+              <text x="298" y="164" fill="#ef4444">QUI (DURO)</text><text x="298" y="184" fill="var(--text)">Limiar/Z4</text><text x="298" y="200" fill="#d97706">+ Força 2</text>
+
+              <rect x="340" y="146" width="72" height="70" rx="7" fill="var(--surface-alt)"/>
+              <text x="376" y="164" fill="var(--text)">SEX</text><text x="376" y="186" fill="var(--text-muted)">Descanso</text><text x="376" y="200" fill="var(--text-muted)">Total</text>
+
+              <rect x="418" y="146" width="72" height="70" rx="7" fill="#3b82f6" fill-opacity="0.15" stroke="#3b82f6"/>
+              <text x="454" y="164" fill="#3b82f6">SÁB</text><text x="454" y="186" fill="var(--text)">Longão</text><text x="454" y="200" fill="var(--text-muted)">Z2 Base</text>
+
+              <rect x="496" y="146" width="72" height="70" rx="7" fill="var(--surface-alt)"/>
+              <text x="532" y="164" fill="var(--text)">DOM</text><text x="532" y="186" fill="var(--text-muted)">Leve Z1</text><text x="532" y="200" fill="var(--text-muted)">ou Off</text>
+            </g>
+          </svg>`
+        },
+        mindMap: {
+          center: 'Lesões & Semana',
+          nodes: [
+            { id: 'n1', label: 'Capacidade\nvs. Carga', x: 300, y: 38, title: 'Modelo de Sobrecarga', desc: 'Lesão acontece quando a carga excede a tolerância tecidual. Controle a planilha e suba a capacidade com força.', app: 'Evite subir volume e intensidade na mesma semana.' },
+            { id: 'n2', label: 'As 5 Lesões\nClássicas', x: 95, y: 112, title: 'Mapa de Sobrecarga', desc: 'Canelite, dor patelofemoral, Aquiles, fascite plantar e banda iliotibial.', app: 'Reconheça sinais precoces para reduzir carga antes de virar lesão grave.' },
+            { id: 'n3', label: 'Dias Duros\nJuntos', x: 505, y: 112, title: 'Arquitetura Semanal', desc: 'Combine corrida forte + força no mesmo dia (intervalo ≥6h) para garantir dias fáceis realmente recuperativos.', app: 'Evita que o aluno treine corrida forte com DMIT da musculação.' },
+            { id: 'n4', label: 'Sinais de\nAlerta', x: 165, y: 218, title: 'Quando Parar/Ajustar', desc: 'Dor pontual no osso, dor que piora durante a corrida ou altera a pisada exige pausa e avaliação clínica.', app: 'Trabalhe em parceria com fisioterapeutas esportivos.' },
+            { id: 'n5', label: 'Força no\nTaper (Prova)', x: 435, y: 218, title: 'Semana de Prova', desc: 'Reduza ~50% do volume de força (mantendo intensidade leve-moderada sem fadiga) e pare 4–5 dias antes da prova.', app: 'Mantém tônus neural sem deixar pernas pesadas na largada.' }
+          ]
+        },
+        flashcards: [
+          { id: 'd15f1', front: 'O que explica o modelo Capacidade Tecidual vs. Carga Aplicada nas lesões de corrida?', back: 'A lesão por sobrecarga ocorre quando a carga (volume/intensidade) supera a capacidade atual dos tecidos; prevenir exige gerir carga e fortalecer.' },
+          { id: 'd15f2', front: 'Qual sinal na dor de canela acende alerta vermelho para possível fratura por estresse (e não apenas canelite leve)?', back: 'Dor muito localizada em um ponto específico do osso, que piora progressivamente durante a corrida ou dói ao saltar em um pé só.' },
+          { id: 'd15f3', front: 'Qual é a lógica da estratégia "dias duros juntos, dias fáceis fáceis"?', back: 'Concentrar corrida forte e força pesada no mesmo dia (idealmente com ≥6h de intervalo) para que os dias fáceis permitam recuperação real.' },
+          { id: 'd15f4', front: 'Qual é o sintoma clássico da fascite plantar?', back: 'Dor aguda em pontada na sola do pé/calcanhar ao dar os primeiros passos pela manhã ao sair da cama.' },
+          { id: 'd15f5', front: 'Como ajustar o treino de força na semana de uma prova-alvo (taper)?', back: 'Reduzir o volume pela metade, evitar fadiga/DMIT e realizar a última sessão leve-moderada cerca de 4 a 5 dias antes da prova.' },
+          { id: 'd15f6', front: 'Qual é o papel ético do treinador quando um aluno apresenta dor aguda persistente que altera a mecânica da passada?', back: 'Reduzir/suspender o estímulo provocativo imediatamente e encaminhar para avaliação com fisioterapeuta ou médico do esporte.' }
+        ],
+        quiz: [
+          { q: 'Pelo modelo de Capacidade Tecidual vs. Carga Aplicada, quais são as duas vias principais para prevenir lesões por sobrecarga?', opts: ['Apenas comprar tênis mais caro e alongar.', 'Controlar a progressão da carga de corrida e aumentar a capacidade tecidual com treinamento de força.', 'Correr só em esteira.', 'Nunca fazer rodagens leves.'], ans: 1, exp: 'Prevenção real atua nos dois lados da balança: dosar a carga e fortalecer o corpo.' },
+          { q: 'Na arquitetura semanal "dias duros juntos, dias fáceis fáceis", qual é o melhor encaixe para a força pesada de pernas?', opts: ['Na véspera do longão principal.', 'No mesmo dia do treino de qualidade (ex.: corrida forte de manhã, força à noite com ≥6h de intervalo), preservando o dia seguinte leve/off.', 'Todos os dias antes de correr.', 'No dia anterior à maratona.'], ans: 1, exp: 'Isso evita fazer treinos de qualidade sob fadiga da musculação e cria janelas reais de 48h de recuperação.' },
+          { q: 'Qual sintoma é clássico da Síndrome da Banda Iliotibial (ITBS)?', opts: ['Dor na sola do pé ao acordar.', 'Dor em pontada na face lateral do joelho que costuma surgir após alguns quilômetros de corrida.', 'Dor no ombro direito.', 'Câimbra no abdômen.'], ans: 1, exp: 'A dor lateral no joelho após distância previsível é marca registrada da síndrome da banda iliotibial.' },
+          { isCase: true, q: 'ESTUDO DE CASO: Seu aluno aumentou o volume semanal em 45% em duas semanas e começou a sentir dor pontual forte na tíbia que piora a cada km e dói até ao caminhar. Qual a conduta imediata?', opts: ['Mandar tomar anti-inflamatório e correr os tiros amanhã.', 'Suspender o impacto imediatamente (alerta de reação/fratura por estresse) e encaminhar para avaliação médica/fisioterapêutica.', 'Mandar fazer 100 saltos pliométricos.', 'Apenas trocar o tênis.'], ans: 1, exp: 'Conduta exemplar! Dor óssea pontual que piora no impacto e dói ao caminhar é bandeira vermelha — segurança do aluno vem sempre em primeiro lugar.' }
+        ],
+        summary: [
+          'Lesão por sobrecarga = Carga Aplicada > Capacidade Tecidual; controle a planilha e fortaleça o corpo.',
+          'Conheça as 5 lesões clássicas e respeite bandeiras vermelhas (dor pontual óssea ou que altera a passada).',
+          'Use "dias duros juntos, dias fáceis fáceis" e reduza a força na semana de prova (taper).'
+        ]
+      }
+    ];
+
+    /* =========================================================================
+       3. ESTADO GLOBAL & PERSISTÊNCIA (localStorage)
+       ========================================================================= */
+    const STORAGE_KEY = 'guia_treinador_corrida_v1';
+    const LEGACY_KEY = 'guia_corrida_offline_m1_v1';
+// ... existing code ... -->
+      totalSeconds: 0,
+      openMods: ['mod1', 'mod2']
+    };
+
+    let state = loadState();
+    let ui = {
+      trilhaFilter: 'all', // 'all' | 'mod1' | 'mod2' | 'mod3' | 'mod4'
+      mindNode: {},
+      fcIdx: {},
+      fcFlipped: false,
+      revFilter: 'review', // 'review' | 'unseen' | 'mastered' | 'all'
+      revMod: 'all',       // 'all' | 'mod1' | 'mod2'
+      revDay: 'all',       // 'all' | '1'..'15'
+      revIdx: 0,
+      revFlipped: false,
+      timerMode: 25,
+      timerLeft: 25 * 60,
+      timerRunning: false,
+      timerId: null,
+      timerOpen: false
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem(LEGACY_KEY);
+        return raw ? { ...DEFAULT_STATE, ...JSON.parse(raw) } : { ...DEFAULT_STATE };
+      } catch (e) {
+        return { ...DEFAULT_STATE };
+      }
+    }
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+    }
+    function getDay(id) { return STUDY_DAYS.find(d => d.id === id) || STUDY_DAYS[0]; }
+    function getAllCards() {
+      return STUDY_DAYS.flatMap(d => d.flashcards.map(c => ({ ...c, dayId: d.id, modId: d.id <= 7 ? 'mod1' : 'mod2' })));
+    }
+// ... existing code ... -->
+    /* =========================================================================
+       6. ABA TRILHA (COM FILTRO POR MÓDULO)
+       ========================================================================= */
+    function viewTrilha() {
+      const done = state.completedDays.length;
+      const pct = Math.round((done / 30) * 100);
+      const next = STUDY_DAYS.find(d => !state.completedDays.includes(d.id)) || STUDY_DAYS[0];
+      const modsToShow = ui.trilhaFilter === 'all'
+        ? CURRICULUM_MODULES
+        : CURRICULUM_MODULES.filter(m => m.id === ui.trilhaFilter);
+
+      return `
+        <section class="card">
+          <div class="flex justify-between items-center gap-2" style="flex-wrap:wrap">
+            <div>
+              <span class="tag tag-accent">Módulos 1 e 2 Liberados (Dias 1–15)</span>
+              <h2 style="font-size:20px;font-weight:800;margin-top:6px">Trilha de 30 Dias</h2>
+            </div>
+            <button id="btn-go-next" class="btn btn-primary btn-sm" type="button">Estudar Dia ${next.id} →</button>
+          </div>
+          <div class="mt-4">
+            <div class="flex justify-between text-xs font-bold mb-1">
+              <span>Progresso Geral</span><span>${done}/30 dias (${pct}%)</span>
+            </div>
+            <div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>
+          </div>
+          <div class="stats-grid">
+            <div class="stat-box"><div class="stat-label">Liberados</div><div class="stat-val">${STUDY_DAYS.filter(d => state.completedDays.includes(d.id)).length}/${STUDY_DAYS.length}</div></div>
+            <div class="stat-box"><div class="stat-label">Cards Dominados</div><div class="stat-val">${countMastered()}/${getAllCards().length}</div></div>
+            <div class="stat-box"><div class="stat-label">Para Revisar</div><div class="stat-val">${countReview()}</div></div>
+          </div>
+        </section>
+
+        <div class="day-pills mt-3" style="margin-bottom:4px">
+          ${[
+            { id: 'all', label: 'Todos' },
+            { id: 'mod1', label: 'Mód. 1 (Fisiologia)' },
+            { id: 'mod2', label: 'Mód. 2 (Biomecânica)' },
+            { id: 'mod3', label: 'Mód. 3' },
+            { id: 'mod4', label: 'Mód. 4' }
+          ].map(f => `<button class="day-pill ${ui.trilhaFilter === f.id ? 'active' : ''}" data-tfilter="${f.id}" type="button">${f.label}</button>`).join('')}
+        </div>
+
+        ${modsToShow.map(m => {
+          const open = ui.trilhaFilter !== 'all' || state.openMods.includes(m.id);
+          const mDone = m.days.filter(d => state.completedDays.includes(d.id)).length;
+          return `
+            <section class="card" style="padding:0;overflow:hidden">
+              <button class="mod-header" data-mod="${m.id}" type="button">
+                <div>
+                  <div style="font-size:15px;font-weight:800">${m.title} <span class="tag" style="margin-left:6px">${mDone}/${m.days.length}</span></div>
+                  <div class="text-xs text-muted mt-2" style="margin-top:3px">${m.subtitle}</div>
+                </div>
+                <span style="font-size:14px;color:var(--text-muted)">${open ? '▲' : '▼'}</span>
+              </button>
+              ${open ? `<div class="mod-days">
+                ${m.days.map(d => {
+                  const isDone = state.completedDays.includes(d.id);
+                  if (d.status === 'available') {
+                    return `<button class="day-row ${isDone ? 'done' : ''}" data-day="${d.id}" type="button">
+                      <div class="flex items-center gap-3" style="min-width:0">
+                        <div class="day-badge">${isDone ? '✓' : 'D' + d.id}</div>
+                        <div style="min-width:0">
+                          <div class="text-sm font-bold">${d.title}</div>
+                          <div class="text-xs text-muted">${isDone ? 'Concluído • Toque para revisar' : 'Disponível • 25–30 min'}</div>
+                        </div>
+                      </div>
+                      <span class="text-xs font-bold" style="flex-shrink:0">Abrir →</span>
+                    </button>`;
+                  }
+                  return `<div class="day-row locked">
+                    <div class="flex items-center gap-3" style="min-width:0">
+                      <div class="day-badge">D${d.id}</div>
+                      <div class="text-sm font-bold" style="color:var(--text-muted)">${d.title}</div>
+                    </div>
+                    <span class="tag" style="flex-shrink:0">${d.status === 'next' ? 'Próximo pacote' : 'Em breve'}</span>
+                  </div>`;
+                }).join('')}
+              </div>` : ''}
+            </section>
+          `;
+        }).join('')}
+      `;
+    }
+    function bindTrilha() {
+      const next = STUDY_DAYS.find(d => !state.completedDays.includes(d.id)) || STUDY_DAYS[0];
+      document.getElementById('btn-go-next').onclick = () => openDay(next.id, 0);
+      document.querySelectorAll('[data-tfilter]').forEach(b => b.onclick = () => {
+        ui.trilhaFilter = b.dataset.tfilter;
+        render();
+      });
+      document.querySelectorAll('[data-mod]').forEach(b => b.onclick = () => {
+        const id = b.dataset.mod;
+        state.openMods = state.openMods.includes(id) ? state.openMods.filter(x => x !== id) : [...state.openMods, id];
+        saveState(); render();
+      });
+      document.querySelectorAll('[data-day]').forEach(b => b.onclick = () => openDay(Number(b.dataset.day), 0));
+    }
+// ... existing code ... -->
+    function finishDay(id) {
+      if (!state.completedDays.includes(id)) state.completedDays.push(id);
+      const today = new Date().toISOString().slice(0, 10);
+      if (state.lastStudyDate !== today) { state.streak = (state.streak || 0) + 1; state.lastStudyDate = today; }
+      saveState(); render();
+      const nextDay = STUDY_DAYS.find(d => d.id === id + 1);
+      openModal({
+        title: `🎉 Dia ${id} Concluído!`,
+        html: `<p>Seu progresso foi salvo localmente e sua sequência está em <strong>${state.streak} ${state.streak === 1 ? 'dia' : 'dias'}</strong>.</p>
+               <p class="mt-2">${nextDay ? `Próximo passo: <strong>Dia ${nextDay.id}: ${nextDay.title}</strong>.` : 'Parabéns! Você completou todos os 15 dias dos Módulos 1 e 2!'}</p>`,
+        actions: [
+          { label: 'Ver Trilha', onClick: () => switchTab('trilha') },
+          ...(nextDay ? [{ label: `Ir para Dia ${nextDay.id} →`, cls: 'btn btn-primary btn-sm', onClick: () => openDay(nextDay.id, 0) }] : [])
+        ]
+      });
+    }
+
+    /* =========================================================================
+       8. ABA REVISÃO (FILTRO POR MÓDULO, DIA E STATUS)
+       ========================================================================= */
+    function getFilteredReviewCards() {
+      return getAllCards().filter(c => {
+        const st = state.flashcards[c.id];
+        const matchStatus =
+          ui.revFilter === 'all' ||
+          (ui.revFilter === 'review' && st === 'review') ||
+          (ui.revFilter === 'mastered' && st === 'mastered') ||
+          (ui.revFilter === 'unseen' && !st);
+        const matchMod = ui.revMod === 'all' || c.modId === ui.revMod;
+        const matchDay = ui.revDay === 'all' || String(c.dayId) === ui.revDay;
+        return matchStatus && matchMod && matchDay;
+      });
+    }
+
+    function viewRevisao() {
+      const list = getFilteredReviewCards();
+      if (ui.revIdx >= list.length) ui.revIdx = 0;
+      const c = list[ui.revIdx];
+      const unseenCount = getAllCards().filter(x => !state.flashcards[x.id]).length;
+      return `
+        <section class="card">
+          <div class="flex justify-between items-center gap-2" style="flex-wrap:wrap">
+            <div>
+              <h2 style="font-size:18px;font-weight:800">Revisão Ativa</h2>
+              <p class="text-xs text-muted">90 flashcards dos Módulos 1 e 2 • Filtre por módulo, dia ou status.</p>
+            </div>
+            <div class="flex gap-2">
+              <select id="rev-mod-select" class="select-input">
+                <option value="all" ${ui.revMod === 'all' ? 'selected' : ''}>Todos Mód.</option>
+                <option value="mod1" ${ui.revMod === 'mod1' ? 'selected' : ''}>Mód. 1 (D1–7)</option>
+                <option value="mod2" ${ui.revMod === 'mod2' ? 'selected' : ''}>Mód. 2 (D8–15)</option>
+              </select>
+              <select id="rev-day-select" class="select-input">
+                <option value="all" ${ui.revDay === 'all' ? 'selected' : ''}>Todos dias</option>
+                ${STUDY_DAYS.map(d => `<option value="${d.id}" ${ui.revDay === String(d.id) ? 'selected' : ''}>Dia ${d.id}</option>`).join('')}
+              </select>
+            </div>
+          </div>
+          <div class="day-pills mt-3" style="margin-bottom:0">
+            <button class="day-pill ${ui.revFilter === 'review' ? 'active' : ''}" data-rfilter="review" type="button">Para Revisar (${countReview()})</button>
+            <button class="day-pill ${ui.revFilter === 'unseen' ? 'active' : ''}" data-rfilter="unseen" type="button">Não vistos (${unseenCount})</button>
+            <button class="day-pill ${ui.revFilter === 'mastered' ? 'active' : ''}" data-rfilter="mastered" type="button">Dominados (${countMastered()})</button>
+            <button class="day-pill ${ui.revFilter === 'all' ? 'active' : ''}" data-rfilter="all" type="button">Todos (${getAllCards().length})</button>
+          </div>
+        </section>
+
+        ${!c ? `
+          <div class="card" style="text-align:center;padding:32px 16px">
+            <div style="font-size:28px">✅</div>
+            <h3 style="font-size:16px;font-weight:800;margin-top:8px">Nenhum cartão neste filtro</h3>
+            <p class="text-xs text-muted mt-2">Troque o filtro de status, módulo ou dia acima para continuar revisando.</p>
+          </div>
+        ` : `
+          <div class="flex justify-between text-xs text-muted mt-3 mb-3">
+            <span>Origem: Dia ${c.dayId} (${c.modId === 'mod1' ? 'Mód. 1' : 'Mód. 2'})</span>
+            <span>Cartão ${ui.revIdx + 1} de ${list.length}</span>
+          </div>
+          <div class="perspective">
+            <div id="rev-card" class="fc-inner ${ui.revFlipped ? 'flipped' : ''}">
+              <div class="fc-face">
+                <span class="tag">Dia ${c.dayId} • Pergunta</span>
+                <div style="text-align:center;padding:18px 4px;font-size:17px;font-weight:800">${c.front}</div>
+                <div class="text-xs text-muted" style="text-align:center">Toque para virar ↻</div>
+              </div>
+              <div class="fc-face fc-back">
+                <span class="tag" style="background:var(--accent);color:#111315">Resposta</span>
+                <div style="padding:14px 4px;font-size:15px;line-height:1.55">${c.back}</div>
+                <div class="text-xs" style="text-align:center;color:#9aa3b0">Atualize o status abaixo</div>
+              </div>
+            </div>
+          </div>
+          <div class="flex gap-2 mt-4">
+            <button id="rev-keep" class="btn btn-warn w-full" type="button">↻ Revisar depois</button>
+            <button id="rev-ok" class="btn btn-success w-full" type="button">✓ Dominei</button>
+          </div>
+        `}
+      `;
+    }
+
+    function bindRevisao() {
+      document.getElementById('rev-mod-select').onchange = (e) => { ui.revMod = e.target.value; ui.revIdx = 0; ui.revFlipped = false; render(); };
+      document.getElementById('rev-day-select').onchange = (e) => { ui.revDay = e.target.value; ui.revIdx = 0; ui.revFlipped = false; render(); };
+      document.querySelectorAll('[data-rfilter]').forEach(b => b.onclick = () => { ui.revFilter = b.dataset.rfilter; ui.revIdx = 0; ui.revFlipped = false; render(); });
+      const list = getFilteredReviewCards();
+      const c = list[ui.revIdx];
+      if (!c) return;
+      const cardEl = document.getElementById('rev-card');
+      cardEl.onclick = () => { ui.revFlipped = !ui.revFlipped; cardEl.classList.toggle('flipped', ui.revFlipped); };
+      document.getElementById('rev-keep').onclick = () => { state.flashcards[c.id] = 'review'; saveState(); ui.revIdx = (ui.revIdx + 1) % list.length; ui.revFlipped = false; render(); };
+      document.getElementById('rev-ok').onclick = () => { state.flashcards[c.id] = 'mastered'; saveState(); toast('Cartão dominado!'); ui.revFlipped = false; render(); };
+    }
+// ... existing code ... -->
