@@ -1,0 +1,1768 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Guia de Estudo — Treinador de Corrida (Offline)</title>
+  <style>
+    /* =========================================================================
+       1. VARIÁVEIS DE TEMA (MODO CLARO & ESCURO) — 100% CSS NATIVO OFFLINE
+       ========================================================================= */
+    :root {
+      --bg: #f4f6f8;
+      --surface: #ffffff;
+      --surface-alt: #f0f2f5;
+      --text: #111315;
+      --text-muted: #5b6470;
+      --border: #e2e6ec;
+      --accent: #ffd600;
+      --accent-hover: #e6c200;
+      --accent-text: #111315;
+      --graphite: #1e2227;
+      --success: #10b981;
+      --success-bg: #ecfdf5;
+      --success-text: #065f46;
+      --warn: #f59e0b;
+      --warn-bg: #fffbeb;
+      --warn-text: #92400e;
+      --danger: #ef4444;
+      --danger-bg: #fef2f2;
+      --danger-text: #991b1b;
+      --shadow: 0 2px 10px rgba(17, 19, 21, 0.05);
+      --radius: 16px;
+      --radius-sm: 10px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    [data-theme="dark"] {
+      --bg: #0f1114;
+      --surface: #181b20;
+      --surface-alt: #22262d;
+      --text: #f3f5f7;
+      --text-muted: #9aa3b0;
+      --border: #2b3038;
+      --accent: #ffd600;
+      --accent-hover: #f5cd00;
+      --accent-text: #111315;
+      --graphite: #252a32;
+      --success-bg: rgba(16, 185, 129, 0.14);
+      --success-text: #6ee7b7;
+      --warn-bg: rgba(245, 158, 11, 0.14);
+      --warn-text: #fcd34d;
+      --danger-bg: rgba(239, 68, 68, 0.14);
+      --danger-text: #fca5a5;
+      --shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      min-height: 100vh;
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+
+    button, input, textarea, select { font-family: inherit; color: inherit; }
+    button { cursor: pointer; border: none; background: none; }
+
+    /* Utilitários de layout */
+    .container { max-width: 760px; margin: 0 auto; padding: 0 16px; }
+    .hidden { display: none !important; }
+    .flex { display: flex; }
+    .flex-col { display: flex; flex-direction: column; }
+    .items-center { align-items: center; }
+    .justify-between { justify-content: space-between; }
+    .gap-2 { gap: 8px; }
+    .gap-3 { gap: 12px; }
+    .mt-2 { margin-top: 8px; }
+    .mt-3 { margin-top: 12px; }
+    .mt-4 { margin-top: 16px; }
+    .mb-3 { margin-bottom: 12px; }
+    .w-full { width: 100%; }
+    .text-xs { font-size: 12px; }
+    .text-sm { font-size: 14px; }
+    .text-muted { color: var(--text-muted); }
+    .font-bold { font-weight: 700; }
+
+    /* =========================================================================
+       2. CABEÇALHO FIXO & CRONÔMETRO
+       ========================================================================= */
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 0;
+    }
+    .header-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .brand-icon {
+      width: 36px; height: 36px; border-radius: 10px;
+      background: var(--graphite); color: var(--accent);
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    [data-theme="dark"] .brand-icon { background: var(--accent); color: var(--accent-text); }
+    .brand-title { font-size: 15px; font-weight: 800; letter-spacing: -0.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .brand-meta { display: flex; align-items: center; gap: 6px; margin-top: 2px; flex-wrap: wrap; }
+    .badge-offline {
+      display: inline-flex; align-items: center; gap: 4px;
+      font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 999px;
+      background: var(--success-bg); color: var(--success-text);
+    }
+    .badge-streak {
+      display: inline-flex; align-items: center; gap: 3px;
+      font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 999px;
+      background: var(--warn-bg); color: var(--warn-text);
+    }
+
+    .header-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .icon-btn {
+      height: 36px; padding: 0 10px; border-radius: 10px;
+      background: var(--surface-alt); border: 1px solid var(--border);
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      font-size: 12px; font-weight: 700; transition: border-color 0.15s;
+    }
+    .icon-btn:hover { border-color: var(--accent); }
+    .timer-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--text-muted); }
+    .timer-dot.running { background: var(--success); animation: pulse 1.2s infinite; }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+
+    .timer-panel {
+      margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border);
+    }
+    .timer-controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+    .pill-group { display: inline-flex; background: var(--surface-alt); padding: 3px; border-radius: 10px; border: 1px solid var(--border); }
+    .pill-btn { padding: 5px 10px; border-radius: 7px; font-size: 12px; font-weight: 600; color: var(--text-muted); }
+    .pill-btn.active { background: var(--surface); color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+
+    .progress-track { width: 100%; height: 7px; background: var(--surface-alt); border-radius: 999px; overflow: hidden; border: 1px solid var(--border); }
+    .progress-fill { height: 100%; background: var(--accent); border-radius: 999px; transition: width 0.35s ease; }
+
+    /* =========================================================================
+       3. CARDS, BOTÕES E CONTEÚDO PRINCIPAL
+       ========================================================================= */
+    main { padding: 16px 0 96px; }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: var(--shadow);
+    }
+    .card + .card { margin-top: 12px; }
+    .card-accent { border: 2px solid var(--accent); }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 10px 16px; border-radius: 12px; font-size: 13px; font-weight: 700;
+      transition: transform 0.1s ease, opacity 0.15s ease;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn-primary { background: var(--accent); color: var(--accent-text); }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-dark { background: var(--graphite); color: #ffffff; }
+    [data-theme="dark"] .btn-dark { background: var(--accent); color: var(--accent-text); }
+    .btn-outline { background: var(--surface); border: 1px solid var(--border); color: var(--text); }
+    .btn-outline:hover { border-color: var(--text-muted); }
+    .btn-success { background: var(--success); color: #ffffff; }
+    .btn-warn { background: var(--warn-bg); color: var(--warn-text); border: 1px solid var(--warn); }
+    .btn-danger { background: var(--danger-bg); color: var(--danger-text); border: 1px solid var(--danger); }
+    .btn-sm { padding: 7px 12px; font-size: 12px; border-radius: 9px; }
+    .btn:disabled { opacity: 0.4; pointer-events: none; }
+
+    .tag {
+      display: inline-block; font-size: 11px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.04em; padding: 3px 9px; border-radius: 6px;
+      background: var(--surface-alt); color: var(--text-muted);
+    }
+    .tag-accent { background: rgba(255, 214, 0, 0.22); color: var(--text); }
+    [data-theme="dark"] .tag-accent { color: var(--accent); }
+
+    .coach-box {
+      margin-top: 12px; padding: 12px; border-radius: 12px;
+      background: rgba(255, 214, 0, 0.14); border-left: 4px solid var(--accent);
+      font-size: 13px;
+    }
+    .formula-box {
+      margin-top: 10px; padding: 10px 12px; border-radius: 10px;
+      background: var(--graphite); color: var(--accent);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 13px; font-weight: 700; text-align: center;
+    }
+
+    /* Métricas da Trilha */
+    .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 14px; }
+    .stat-box { background: var(--surface-alt); border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; }
+    .stat-label { font-size: 11px; color: var(--text-muted); }
+    .stat-val { font-size: 18px; font-weight: 800; margin-top: 2px; }
+
+    /* Lista de Módulos e Dias */
+    .mod-header {
+      width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 14px 16px; text-align: left;
+    }
+    .mod-days { padding: 0 12px 12px; display: flex; flex-direction: column; gap: 8px; border-top: 1px solid var(--border); padding-top: 12px; }
+    .day-row {
+      width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 11px 12px; border-radius: 12px; border: 1px solid var(--border);
+      background: var(--surface-alt); text-align: left; transition: border-color 0.15s;
+    }
+    .day-row:hover { border-color: var(--accent); }
+    .day-row.done { background: var(--success-bg); border-color: rgba(16, 185, 129, 0.4); }
+    .day-row.locked { border-style: dashed; background: transparent; opacity: 0.78; }
+    .day-badge {
+      width: 34px; height: 34px; border-radius: 9px; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 12px; font-weight: 800; background: var(--graphite); color: var(--accent);
+    }
+    .day-row.done .day-badge { background: var(--success); color: #ffffff; }
+    .day-row.locked .day-badge { background: var(--surface-alt); color: var(--text-muted); }
+
+    /* Stepper de 5 Etapas */
+    .day-pills { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 10px; }
+    .day-pill {
+      padding: 6px 12px; border-radius: 10px; font-size: 12px; font-weight: 700; white-space: nowrap;
+      border: 1px solid var(--border); background: var(--surface); color: var(--text-muted);
+    }
+    .day-pill.active { background: var(--graphite); color: #ffffff; border-color: transparent; }
+    [data-theme="dark"] .day-pill.active { background: var(--accent); color: var(--accent-text); }
+
+    .stepper { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-top: 14px; }
+    .step-btn { display: flex; flex-direction: column; align-items: center; gap: 5px; }
+    .step-bar { width: 100%; height: 6px; border-radius: 999px; background: var(--surface-alt); }
+    .step-btn.current .step-bar { background: var(--accent); }
+    .step-btn.past .step-bar { background: var(--success); }
+    .step-label { font-size: 10px; color: var(--text-muted); text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+    .step-btn.current .step-label { color: var(--text); font-weight: 700; }
+
+    /* =========================================================================
+       4. SVGs, MAPAS MENTAIS E FLASHCARDS 3D
+       ========================================================================= */
+    .svg-box {
+      width: 100%; background: var(--surface-alt); border: 1px solid var(--border);
+      border-radius: 12px; padding: 10px; overflow: hidden;
+    }
+    .svg-box svg { width: 100%; height: auto; display: block; }
+    .mind-node { cursor: pointer; transition: transform 0.15s ease; transform-box: fill-box; transform-origin: center; }
+    .mind-node:active { transform: scale(0.96); }
+    .mind-node.active rect { fill: var(--accent) !important; stroke: #111315 !important; stroke-width: 2.5px !important; }
+    .mind-node.active text { fill: #111315 !important; font-weight: 800 !important; }
+
+    .perspective { perspective: 1000px; }
+    .fc-inner {
+      position: relative; width: 100%; min-height: 270px;
+      transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+      transform-style: preserve-3d; cursor: pointer;
+    }
+    .fc-inner.flipped { transform: rotateY(180deg); }
+    .fc-face {
+      position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden;
+      border-radius: var(--radius); padding: 20px;
+      display: flex; flex-direction: column; justify-content: space-between;
+      border: 1px solid var(--border); background: var(--surface); box-shadow: var(--shadow);
+    }
+    .fc-back {
+      transform: rotateY(180deg);
+      background: var(--graphite); color: #ffffff; border: 2px solid var(--accent);
+    }
+    [data-theme="dark"] .fc-back { background: #1d2229; }
+
+    .fc-dots { display: grid; gap: 5px; margin: 10px 0 14px; }
+    .fc-dot { height: 6px; border-radius: 999px; background: var(--border); }
+    .fc-dot.mastered { background: var(--success); }
+    .fc-dot.review { background: var(--warn); }
+    .fc-dot.current { outline: 2px solid var(--text); outline-offset: 1px; }
+
+    /* Quiz */
+    .quiz-opt {
+      width: 100%; text-align: left; padding: 12px 14px; border-radius: 12px;
+      border: 1px solid var(--border); background: var(--surface-alt);
+      font-size: 13.5px; margin-top: 8px; transition: border-color 0.15s;
+    }
+    .quiz-opt:hover { border-color: var(--accent); }
+    .quiz-opt.correct { background: var(--success-bg); border-color: var(--success); color: var(--success-text); font-weight: 700; }
+    .quiz-opt.wrong { background: var(--danger-bg); border-color: var(--danger); color: var(--danger-text); }
+    .quiz-opt.dim { opacity: 0.55; }
+    .feedback-box { margin-top: 10px; padding: 11px 12px; border-radius: 10px; font-size: 13px; }
+    .feedback-box.ok { background: var(--success-bg); color: var(--success-text); }
+    .feedback-box.err { background: var(--warn-bg); color: var(--warn-text); }
+
+    /* Inputs e Textarea */
+    .textarea {
+      width: 100%; padding: 12px; border-radius: 12px;
+      border: 1px solid var(--border); background: var(--surface-alt);
+      font-size: 14px; resize: vertical; outline: none;
+    }
+    .textarea:focus { border-color: var(--accent); }
+    .select-input {
+      padding: 7px 10px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--surface-alt); font-size: 12px; font-weight: 600;
+    }
+
+    /* =========================================================================
+       5. NAVEGAÇÃO INFERIOR, MODAL E TOAST
+       ========================================================================= */
+    .bottom-nav {
+      position: fixed; bottom: 0; left: 0; right: 0; z-index: 40;
+      background: var(--surface); border-top: 1px solid var(--border);
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+    .nav-grid { max-width: 760px; margin: 0 auto; display: grid; grid-template-columns: repeat(4, 1fr); height: 62px; }
+    .nav-btn {
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+      font-size: 11px; font-weight: 600; color: var(--text-muted); position: relative;
+    }
+    .nav-btn.active { color: var(--text); font-weight: 800; }
+    [data-theme="dark"] .nav-btn.active { color: var(--accent); }
+    .nav-badge {
+      position: absolute; top: 6px; right: calc(50% - 20px);
+      min-width: 16px; height: 16px; padding: 0 4px; border-radius: 999px;
+      background: var(--accent); color: var(--accent-text);
+      font-size: 10px; font-weight: 800; display: flex; align-items: center; justify-content: center;
+    }
+
+    .modal-backdrop {
+      position: fixed; inset: 0; z-index: 60; background: rgba(0, 0, 0, 0.6);
+      display: flex; align-items: center; justify-content: center; padding: 16px;
+    }
+    .modal-box {
+      width: 100%; max-width: 440px; background: var(--surface);
+      border: 1px solid var(--border); border-radius: 18px; padding: 20px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+    }
+    .toast {
+      position: fixed; top: 68px; left: 50%; transform: translateX(-50%);
+      z-index: 70; padding: 9px 16px; border-radius: 999px;
+      background: var(--graphite); color: #ffffff; font-size: 12px; font-weight: 700;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25); opacity: 0; pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+    [data-theme="dark"] .toast { background: var(--accent); color: var(--accent-text); }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+
+  <!-- ==================== CABEÇALHO FIXO ==================== -->
+  <header class="app-header">
+    <div class="container">
+      <div class="header-row">
+        <div class="brand">
+          <div class="brand-icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="13" cy="14" r="7"></circle>
+              <path d="M13 10v4l2.5 1.5"></path>
+              <path d="M5 10l-2 2 2 2"></path>
+            </svg>
+          </div>
+          <div style="min-width:0">
+            <div class="brand-title">Guia de Estudo — Treinador de Corrida</div>
+            <div class="brand-meta">
+              <span class="badge-offline">● 100% Offline</span>
+              <span id="header-streak" class="badge-streak">🔥 0 dias</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="header-actions">
+          <button id="btn-timer-toggle" class="icon-btn" type="button" title="Cronômetro de Estudo">
+            <span id="timer-dot" class="timer-dot"></span>
+            <span id="timer-display" style="font-variant-numeric:tabular-nums">25:00</span>
+          </button>
+          <button id="btn-theme" class="icon-btn" type="button" aria-label="Alternar tema claro/escuro">
+            <span id="theme-icon">🌙</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Painel Expansível do Cronômetro -->
+      <div id="timer-panel" class="timer-panel hidden">
+        <div class="timer-controls">
+          <div class="flex gap-2">
+            <button id="btn-timer-start" class="btn btn-primary btn-sm" type="button">Iniciar</button>
+            <button id="btn-timer-reset" class="btn btn-outline btn-sm" type="button">Reiniciar</button>
+          </div>
+          <div class="pill-group">
+            <button id="btn-mode-25" class="pill-btn active" type="button">25 min</button>
+            <button id="btn-mode-30" class="pill-btn" type="button">30 min</button>
+          </div>
+        </div>
+        <div class="progress-track mt-2">
+          <div id="timer-bar" class="progress-fill" style="width:0%"></div>
+        </div>
+        <div class="flex justify-between text-xs text-muted mt-2">
+          <span id="timer-hint">Sessão focada: 25–30 min/dia</span>
+          <span id="timer-total">Estudado: 0 min</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== CONTEÚDO PRINCIPAL ==================== -->
+  <main class="container" id="app-main"></main>
+
+  <!-- ==================== NAVEGAÇÃO INFERIOR (4 ABAS) ==================== -->
+  <nav class="bottom-nav">
+    <div class="nav-grid">
+      <button class="nav-btn" data-tab="trilha" type="button">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M17 7h4v4"/></svg>
+        <span>Trilha</span>
+      </button>
+      <button class="nav-btn" data-tab="estudar" type="button">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+        <span>Estudar</span>
+      </button>
+      <button class="nav-btn" data-tab="revisao" type="button">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M2 10h20"/></svg>
+        <span>Revisão</span>
+        <span id="nav-review-badge" class="nav-badge hidden">0</span>
+      </button>
+      <button class="nav-btn" data-tab="caderno" type="button">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+        <span>Caderno</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- ==================== MODAL & TOAST ==================== -->
+  <div id="app-modal" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <div class="flex justify-between items-center gap-2">
+        <h3 id="modal-title" style="font-size:17px;font-weight:800">Aviso</h3>
+        <button id="modal-close" type="button" style="font-size:20px;color:var(--text-muted);padding:2px 6px">×</button>
+      </div>
+      <div id="modal-body" class="text-sm text-muted mt-3" style="line-height:1.55"></div>
+      <div id="modal-actions" class="flex gap-2 mt-4" style="justify-content:flex-end"></div>
+    </div>
+  </div>
+  <div id="app-toast" class="toast">Salvo!</div>
+  <input id="import-json-input" type="file" accept=".json,application/json" class="hidden" />
+
+  <script>
+    /* =========================================================================
+       1. CURRÍCULO DOS 30 DIAS (4 MÓDULOS)
+       Módulo 1 (Dias 1–7) 100% completo e desbloqueado.
+       Módulos 2, 3 e 4 prontos na trilha para expansão futura em STUDY_DAYS.
+       ========================================================================= */
+    const CURRICULUM_MODULES = [
+      {
+        id: 'mod1',
+        title: 'Módulo 1: Fisiologia da Corrida',
+        subtitle: 'Dias 1 a 7 • 100% completo e desbloqueado',
+        days: [
+          { id: 1, title: 'Sistemas Energéticos na Corrida', status: 'available' },
+          { id: 2, title: 'Sistema Cardiovascular e VO2máx', status: 'available' },
+          { id: 3, title: 'Limiares Fisiológicos (LT1 e LT2)', status: 'available' },
+          { id: 4, title: 'Economia de Corrida (EC)', status: 'available' },
+          { id: 5, title: 'Zonas de Treino na Prática (FC, Pace e PSE)', status: 'available' },
+          { id: 6, title: 'Fibras Musculares e Adaptações Periféricas', status: 'available' },
+          { id: 7, title: 'Termorregulação, Hidratação e Combustível', status: 'available' }
+        ]
+      },
+      {
+        id: 'mod2',
+        title: 'Módulo 2: Biomecânica e Força',
+        subtitle: 'Dias 8 a 15 • Ciclo da passada, músculos-chave e prevenção de lesões',
+        days: [
+          { id: 8, title: 'Ciclo da Passada: Aterrissagem, Apoio e Propulsão', status: 'next' },
+          { id: 9, title: 'Complexo Tornozelo-Pé e Panturrilha (Sóleo e Gastrocnêmio)', status: 'next' },
+          { id: 10, title: 'Quadril, Glúteo Médio e Estabilidade Pélvica', status: 'next' },
+          { id: 11, title: 'Quadríceps, Isquiotibiais e Controle Excêntrico', status: 'next' },
+          { id: 12, title: 'Core Antirrotação e Transferência de Força', status: 'next' },
+          { id: 13, title: 'Força Máxima vs. Pliometria para Corredores', status: 'next' },
+          { id: 14, title: 'Lesões por Sobrecarga e Capacidade Tecidual', status: 'next' },
+          { id: 15, title: 'Avaliação de Movimento e Montagem da Ficha de Força', status: 'next' }
+        ]
+      },
+      {
+        id: 'mod3',
+        title: 'Módulo 3: Prescrição e Planilhas',
+        subtitle: 'Dias 16 a 23 • Sessões-chave, modelo 80/20 e periodização',
+        days: [
+          { id: 16, title: 'Anatomia das Sessões: Rodagem Leve e Longão', status: 'soon' },
+          { id: 17, title: 'Treinos de Limiar (Tempo Run e Cruise Intervals)', status: 'soon' },
+          { id: 18, title: 'Intervalados de VO2máx e Tiros Curtos', status: 'soon' },
+          { id: 19, title: 'Distribuição Polarizada (80/20) vs. Piramidal', status: 'soon' },
+          { id: 20, title: 'Progressão Segura de Carga (Volume vs. Intensidade)', status: 'soon' },
+          { id: 21, title: 'Microciclo para Iniciantes (Do Zero aos 5 km)', status: 'soon' },
+          { id: 22, title: 'Periodização para 10 km e Meia Maratona (21 km)', status: 'soon' },
+          { id: 23, title: 'Montagem Prática de Planilha de 4 Semanas', status: 'soon' }
+        ]
+      },
+      {
+        id: 'mod4',
+        title: 'Módulo 4: Descanso e Assessoria',
+        subtitle: 'Dias 24 a 30 • Supercompensação, sono, anamnese e gestão',
+        days: [
+          { id: 24, title: 'Supercompensação e Semanas Regenerativas (Deload)', status: 'soon' },
+          { id: 25, title: 'Estresse Global: Sono, Trabalho e Carga Interna', status: 'soon' },
+          { id: 26, title: 'Monitoramento de Fadiga e Sinais de Sobrecarga', status: 'soon' },
+          { id: 27, title: 'Estratégia de Prova e Pacing na Prática', status: 'soon' },
+          { id: 28, title: 'Anamnese Completa do Corredor', status: 'soon' },
+          { id: 29, title: 'Leitura de Feedback Semanal e Ajustes na Planilha', status: 'soon' },
+          { id: 30, title: 'Projeto Final: Diagnóstico e Plano Integrado', status: 'soon' }
+        ]
+      }
+    ];
+
+    /* =========================================================================
+       2. CONTEÚDO COMPLETO DO MÓDULO 1 (DIAS 1 A 7)
+       Para expandir os módulos 2, 3 e 4 depois, basta adicionar novos objetos
+       seguindo exatamente esta estrutura ao array STUDY_DAYS.
+       ========================================================================= */
+    const STUDY_DAYS = [
+      // ==================== DIA 1 ====================
+      {
+        id: 1,
+        module: 'Módulo 1 • Fisiologia da Corrida',
+        title: 'Sistemas Energéticos na Corrida',
+        lesson: {
+          intro: 'Cada passada exige contração muscular movida por ATP (adenosina trifosfato). Como o estoque pronto de ATP no músculo dura apenas ~2 segundos de esforço máximo, o organismo opera três vias energéticas simultâneas para ressintetizá-lo continuamente.',
+          blocks: [
+            { tag: 'Via 1 • Fosfagênio', title: 'Sistema ATP-CP (0 a 10 segundos)', text: 'Usa a fosfocreatina (CP) muscular para regenerar ATP de forma instantânea, sem oxigênio. Entrega potência máxima, mas esgota muito rápido.', coach: 'Na prática da assessoria: aparece em acelerações curtas (strides de 15–20s), sprints de 50–80 m e força explosiva.' },
+            { tag: 'Via 2 • Anaeróbia Lática', title: 'Sistema Glicolítico Anaeróbio (15 s a ~2 min)', text: 'Quebra glicose/glicogênio rapidamente sem uso direto de O₂, gerando piruvato/lactato e íons H⁺. Produz ATP rápido, mas a acidose limita a duração.', coach: 'Na prática da assessoria: predomina em provas de 400 m e 800 m e em tiros fortes de 200 m a 600 m.' },
+            { tag: 'Via 3 • Aeróbia', title: 'Sistema Oxidativo (acima de ~2 min)', text: 'Ocorre nas mitocôndrias usando oxigênio para oxidar carboidratos e gorduras. Rende ~32–36 ATP por glicose (vs. 2 ATP na glicólise anaeróbia), sustentando corridas longas.', coach: 'Na prática da assessoria: responde por ~85–90% da energia nos 5 km e >98% na meia maratona e maratona.' },
+            { tag: 'Regra de Ouro', title: 'Continuum Energético: todas atuam juntas', text: 'As vias nunca "desligam" como um interruptor. Desde o primeiro segundo todas contribuem; o que muda é a predominância conforme intensidade e duração.', formula: 'Intensidade ↑ = mais ATP-CP/Glicolítico  |  Duração ↑ = mais Oxidativo' }
+          ]
+        },
+        diagram: {
+          title: 'Contribuição Energética por Tempo / Distância',
+          caption: 'Predominância relativa (%) dos 3 sistemas em esforços máximos contínuos.',
+          svg: `<svg viewBox="0 0 600 250" role="img" aria-label="Curvas dos sistemas energéticos">
+            <rect x="48" y="16" width="528" height="170" rx="8" fill="var(--surface)" stroke="var(--border)" stroke-width="1.5"/>
+            <line x1="48" y1="101" x2="576" y2="101" stroke="var(--border)" stroke-dasharray="4 4"/>
+            <text x="40" y="24" text-anchor="end" font-size="10" fill="var(--text-muted)">100%</text>
+            <text x="40" y="105" text-anchor="end" font-size="10" fill="var(--text-muted)">50%</text>
+            <text x="40" y="185" text-anchor="end" font-size="10" fill="var(--text-muted)">0%</text>
+            <path d="M52 26 Q90 36 125 140 T225 182 L572 184" fill="none" stroke="#ffd600" stroke-width="3.5" stroke-linecap="round"/>
+            <path d="M52 165 Q115 62 185 45 Q260 58 340 150 T572 180" fill="none" stroke="#f97316" stroke-width="3.5" stroke-linecap="round"/>
+            <path d="M52 182 Q150 175 245 98 Q345 32 572 22" fill="none" stroke="#10b981" stroke-width="3.5" stroke-linecap="round"/>
+            <g font-size="10" font-weight="700" text-anchor="middle" fill="var(--text-muted)">
+              <text x="80" y="204">10s (100m)</text><text x="185" y="204">1 min (400m)</text>
+              <text x="295" y="204">4 min (1500m)</text><text x="420" y="204">20–30m (5k)</text><text x="535" y="204">60m+ (21k/42k)</text>
+            </g>
+            <g transform="translate(95,228)" font-size="11" font-weight="700" fill="var(--text)">
+              <circle cx="0" cy="0" r="5" fill="#ffd600"/><text x="10" y="4">ATP-CP</text>
+              <circle cx="115" cy="0" r="5" fill="#f97316"/><text x="125" y="4">Glicolítico</text>
+              <circle cx="245" cy="0" r="5" fill="#10b981"/><text x="255" y="4">Oxidativo (Aeróbio)</text>
+            </g>
+          </svg>`
+        },
+        mindMap: {
+          center: 'Energia & ATP',
+          nodes: [
+            { id: 'n1', label: 'ATP-CP\n(0–10s)', x: 115, y: 60, title: 'Sistema ATP-CP (Fosfagênio)', desc: 'Regenera ATP instantaneamente usando fosfocreatina. Altíssima potência, sem oxigênio e sem acidose, mas duração muito curta.', app: 'Estimulado em strides curtos (15–20s), arrancadas e treino de força/potência.' },
+            { id: 'n2', label: 'Glicolítico\n(15s–2min)', x: 485, y: 60, title: 'Sistema Glicolítico Anaeróbio', desc: 'Quebra glicose rapidamente no citosol sem uso direto de O₂. Gera 2 ATP por glicose + lactato e íons H⁺.', app: 'Dominante em tiros fortes de 200 m a 600 m e sprints finais sustentados.' },
+            { id: 'n3', label: 'Oxidativo\n(>2 min)', x: 115, y: 200, title: 'Sistema Oxidativo (Aeróbio)', desc: 'Atua nas mitocôndrias com O₂ oxidando carboidratos e gorduras (~32–36 ATP/glicose). É o motor das provas de rua.', app: 'Base de ~80% do volume semanal via rodagens leves e longões.' },
+            { id: 'n4', label: 'Continuum\nEnergético', x: 485, y: 200, title: 'Atuação Simultânea', desc: 'Todas as vias funcionam juntas desde o segundo zero; apenas a proporção muda com intensidade e tempo.', app: 'Priorize a via dominante da prova-alvo sem ignorar estímulos complementares.' }
+          ]
+        },
+        flashcards: [
+          { id: 'd1f1', front: 'Quanto tempo dura o estoque pronto de ATP no músculo em esforço máximo?', back: 'Apenas cerca de 2 segundos. Por isso o músculo depende da ressíntese contínua pelas 3 vias energéticas.' },
+          { id: 'd1f2', front: 'Qual via energética domina uma aceleração máxima de 8 segundos?', back: 'Sistema ATP-CP (fosfagênio), que usa fosfocreatina para regenerar ATP instantaneamente sem O₂.' },
+          { id: 'd1f3', front: 'Qual é a contribuição aproximada do sistema oxidativo em uma prova de 5 km?', back: 'Cerca de 85% a 90% da energia total. Mesmo provas "curtas" de rua são amplamente aeróbias.' },
+          { id: 'd1f4', front: 'Compare o rendimento de ATP da glicólise anaeróbia vs. oxidação aeróbia da glicose.', back: 'Glicólise anaeróbia: 2 ATP (rápido, baixo rendimento). Sistema oxidativo: ~32 a 36 ATP (mais lento, altíssima eficiência).' },
+          { id: 'd1f5', front: 'O que significa o princípio do Continuum Energético?', back: 'Significa que os 3 sistemas atuam simultaneamente o tempo todo; não há chave liga/desliga, apenas mudança de predominância.' },
+          { id: 'd1f6', front: 'Por que provas de 10 km a maratona dependem tanto de carboidratos mesmo sendo aeróbias?', back: 'Porque a oxidação de carboidratos libera ATP mais rápido e exige menos O₂ por ATP do que a gordura, sustentando ritmos mais fortes.' }
+        ],
+        quiz: [
+          { q: 'Qual sistema energético predomina em um tiro máximo de 45 segundos (~300–400 m)?', opts: ['ATP-CP', 'Glicolítico anaeróbio', 'Oxidativo via gorduras', 'Estoque direto de ATP'], ans: 1, exp: 'Entre 15s e ~2 min de esforço máximo, a glicólise anaeróbia assume o protagonismo. Erro comum: achar que 45s ainda é dominado pelo ATP-CP (que cai rápido após ~10s).' },
+          { q: 'Sobre o sistema oxidativo (aeróbio), assinale a alternativa CORRETA:', opts: ['Só inicia após 20 minutos de corrida.', 'Ocorre nas mitocôndrias e já predomina a partir de ~2 min de esforço.', 'Usa apenas gordura como combustível.', 'Gera menos ATP por glicose que a glicólise anaeróbia.'], ans: 1, exp: 'O sistema oxidativo atua desde o início e já é majoritário por volta de 2 minutos, usando carboidratos e gorduras nas mitocôndrias.' },
+          { q: 'Na meia maratona (21 km) e maratona (42 km), qual via fornece mais de 98% da energia?', opts: ['ATP-CP', 'Glicolítico anaeróbio', 'Oxidativo (aeróbio)', 'Creatina quinase isolada'], ans: 2, exp: 'Provas longas dependem quase integralmente da capacidade mitocondrial de gerar ATP via sistema oxidativo.' },
+          { isCase: true, q: 'ESTUDO DE CASO: Lucas (iniciante) quer correr 5 km em 28 min, mas treina 3x/semana só dando tiros máximos até ficar sem ar, achando que correr leve "não treina energia". Vive exausto e não corre 10 min seguidos. Qual a conduta correta?', opts: ['Manter os tiros máximos, pois 5 km é anaeróbio.', 'Explicar que 5 km é ~85–90% aeróbio e prescrever rodagens leves/progressivas para construir base oxidativa.', 'Aumentar para 6x/semana de tiros.', 'Cortar carboidratos para forçar queima de gordura.'], ans: 1, exp: 'Correto! Um 5 km em 28 min é majoritariamente aeróbio. Só fazer tiros gera fadiga glicolítica sem construir mitocôndrias. O erro comum do iniciante é confundir "ficar ofegante" com treino eficiente.' }
+        ],
+        summary: [
+          'O estoque pronto de ATP dura ~2s; o corpo depende de ATP-CP (0–10s), Glicolítico (15s–2min) e Oxidativo (>2min).',
+          'As 3 vias trabalham juntas o tempo todo (Continuum Energético); o treino deve priorizar a via dominante da prova.',
+          'De 5 km à maratona, a corrida de rua é 85% a 99% aeróbia: a base oxidativa é o alicerce da planilha.'
+        ]
+      },
+
+      // ==================== DIA 2 ====================
+      {
+        id: 2,
+        module: 'Módulo 1 • Fisiologia da Corrida',
+        title: 'Sistema Cardiovascular e VO2máx',
+        lesson: {
+          intro: 'O VO2máx (ml/kg/min) representa o teto de captação, transporte e utilização de oxigênio pelo organismo. Ele é explicado com precisão pela Equação de Fick, que separa o que depende do coração (central) do que depende do músculo (periférico).',
+          blocks: [
+            { tag: 'Equação Central', title: 'Equação de Fick e Débito Cardíaco', text: 'O consumo de oxigênio (VO2) é o produto do Débito Cardíaco (DC = FC × Volume Sistólico) pela diferença arteriovenosa de O₂ (quanto O₂ o músculo consegue extrair do sangue).', formula: 'VO2 = FC × Volume Sistólico (VS) × Dif. a-vO2', coach: 'Na prática da assessoria: a FC máxima não sobe com o treino; o grande motor da melhora do VO2máx é o aumento do Volume Sistólico!' },
+            { tag: 'Adaptações Centrais', title: 'Coração de Atleta e Volume Plasmático', text: 'O treino aeróbio gera hipertrofia excêntrica do ventrículo esquerdo (cavidade maior que ejeta mais sangue por batida) e expande o volume plasmático. Resultado: bradicardia fisiológica de repouso e FC menor no mesmo pace.', coach: 'Na prática da assessoria: ver a FC cair de 158 para 144 bpm no mesmo ritmo plano é sinal clássico de ganho de Volume Sistólico.' },
+            { tag: 'Adaptações Periféricas', title: 'Extração de O₂ no Músculo (Dif. a-vO2)', text: 'Com mais capilares (angiogênese) e mais mitocôndrias, o músculo extrai mais oxigênio do sangue arterial, ampliando a diferença arteriovenosa de O₂.', coach: 'Na prática da assessoria: rodagens leves consistentes constroem a rede periférica que sustenta ritmos mais altos.' },
+            { tag: 'Aplicação Prática', title: 'VO2máx vs. vVO2máx', text: 'Enquanto o VO2máx é o teto fisiológico, a vVO2máx (velocidade mínima em que se atinge o VO2máx, geralmente sustentável por ~5–7 min) é a métrica prática usada para calibrar intervalados fortes.', coach: 'Na prática da assessoria: testes de 5 a 6 minutos em ritmo máximo constante estimam muito bem a vVO2máx em campo.' }
+          ]
+        },
+        diagram: {
+          title: 'Fluxo da Equação de Fick e Determinantes do VO2máx',
+          caption: 'Integração entre entrega central de O₂ (Coração) e extração periférica (Músculo).',
+          svg: `<svg viewBox="0 0 600 230" role="img" aria-label="Equação de Fick">
+            <rect x="20" y="20" width="165" height="82" rx="12" fill="var(--surface)" stroke="var(--accent)" stroke-width="2"/>
+            <text x="102" y="48" text-anchor="middle" font-size="12" font-weight="800" fill="var(--text)">DÉBITO CARDÍACO</text>
+            <text x="102" y="68" text-anchor="middle" font-size="12" font-weight="700" fill="#f59e0b">FC × Volume Sistólico</text>
+            <text x="102" y="88" text-anchor="middle" font-size="10" fill="var(--text-muted)">Fator Central (Entrega)</text>
+
+            <text x="205" y="68" text-anchor="middle" font-size="22" font-weight="800" fill="var(--text)">×</text>
+
+            <rect x="225" y="20" width="165" height="82" rx="12" fill="var(--surface)" stroke="#10b981" stroke-width="2"/>
+            <text x="307" y="48" text-anchor="middle" font-size="12" font-weight="800" fill="var(--text)">DIF. a-vO₂</text>
+            <text x="307" y="68" text-anchor="middle" font-size="11.5" font-weight="700" fill="#10b981">Capilares + Mitocôndrias</text>
+            <text x="307" y="88" text-anchor="middle" font-size="10" fill="var(--text-muted)">Fator Periférico (Extração)</text>
+
+            <text x="410" y="68" text-anchor="middle" font-size="22" font-weight="800" fill="var(--text)">=</text>
+
+            <rect x="430" y="20" width="150" height="82" rx="12" fill="var(--graphite)" stroke="var(--accent)" stroke-width="2"/>
+            <text x="505" y="54" text-anchor="middle" font-size="16" font-weight="800" fill="#ffd600">VO₂máx</text>
+            <text x="505" y="76" text-anchor="middle" font-size="11" fill="#ffffff">Teto Aeróbio (ml/kg/min)</text>
+
+            <rect x="20" y="130" width="560" height="78" rx="12" fill="var(--surface)" stroke="var(--border)" stroke-width="1.5"/>
+            <text x="300" y="155" text-anchor="middle" font-size="12" font-weight="800" fill="var(--text)">NA PRÁTICA DO TREINAMENTO: vVO₂máx</text>
+            <text x="300" y="176" text-anchor="middle" font-size="11.5" fill="var(--text-muted)">Menor velocidade que atinge 100% do VO₂máx (~5 a 7 min em esforço máximo)</text>
+            <text x="300" y="195" text-anchor="middle" font-size="11" font-weight="700" fill="#10b981">Base para prescrever tiros de 2 a 4 minutos em Zona 5</text>
+          </svg>`
+        },
+        mindMap: {
+          center: 'VO₂máx & Fick',
+          nodes: [
+            { id: 'n1', label: 'Equação\nde Fick', x: 115, y: 60, title: 'VO2 = FC × VS × Dif. a-vO2', desc: 'Une o volume de sangue bombeado pelo coração por minuto (DC) com a capacidade do músculo de extrair O₂ desse sangue.', app: 'Mostra que melhorar a corrida exige estímulos centrais (coração) e periféricos (músculo).' },
+            { id: 'n2', label: 'Adaptações\nCentrais', x: 485, y: 60, title: 'Ventrículo Esquerdo e Plasma', desc: 'Hipertrofia excêntrica aumenta o enchimento ventricular; mais plasma facilita o retorno venoso e reduz a FC de repouso.', app: 'Acompanhe a queda da FC em ritmos submáximos como marcador de evolução.' },
+            { id: 'n3', label: 'Adaptações\nPeriféricas', x: 115, y: 200, title: 'Extração Muscular (Dif. a-vO2)', desc: 'Angiogênese (novos capilares) e biogênese mitocondrial permitem usar mais O₂ dentro das fibras musculares.', app: 'Consistência semanal em rodagens leves constrói a base periférica.' },
+            { id: 'n4', label: 'vVO₂máx\nna Planilha', x: 485, y: 200, title: 'Velocidade de VO₂máx', desc: 'É a velocidade associada ao teto aeróbio, combinando VO2máx e economia de corrida. Sustentável por cerca de 5 a 7 minutos.', app: 'Use como referência para intervalados longos (ex.: 4×800 m ou 5×3 min).' }
+          ]
+        },
+        flashcards: [
+          { id: 'd2f1', front: 'Qual é a Equação de Fick completa?', back: 'VO2 = FC × Volume Sistólico (VS) × Diferença arteriovenosa de O₂ (Dif. a-vO2).' },
+          { id: 'd2f2', front: 'Por que o Volume Sistólico (VS) é mais treinável que a FC máxima?', back: 'Porque a FC máxima é limitada pela genética e cai com a idade; já o VS aumenta significativamente com a hipertrofia excêntrica do ventrículo esquerdo.' },
+          { id: 'd2f3', front: 'O que é bradicardia fisiológica de repouso?', back: 'É a queda da FC em repouso em corredores treinados, causada pelo maior Volume Sistólico e maior tônus parassimpático.' },
+          { id: 'd2f4', front: 'O que representa a Diferença arteriovenosa de O₂ (Dif. a-vO2)?', back: 'É a quantidade de oxigênio extraída do sangue arterial pelos músculos ativos — melhorada por capilarização e mitocôndrias.' },
+          { id: 'd2f5', front: 'O que é vVO2máx e por quanto tempo um corredor consegue sustentá-la?', back: 'É a menor velocidade de corrida capaz de atingir o VO2máx; em geral, pode ser sustentada por cerca de 5 a 7 minutos em esforço máximo.' },
+          { id: 'd2f6', front: 'Como o aumento do volume plasmático ajuda o corredor nas primeiras semanas?', back: 'Aumenta o retorno venoso (elevando o Volume Sistólico) e melhora a capacidade de sudorese e termorregulação.' }
+        ],
+        quiz: [
+          { q: 'Na Equação de Fick, qual componente cardíaco sofre o maior ganho com o treino aeróbio?', opts: ['Frequência Cardíaca Máxima', 'Volume Sistólico (VS)', 'Pressão arterial diastólica', 'FC de repouso (que aumenta)'], ans: 1, exp: 'O Volume Sistólico aumenta graças à dilatação benéfica do ventrículo esquerdo e maior volume plasmático. Erro comum: achar que treinar aumenta a FCmáx.' },
+          { q: 'Qual adaptação abaixo é classificada como CENTRAL?', opts: ['Biogênese mitocondrial na panturrilha', 'Aumento de capilares no quadríceps', 'Hipertrofia excêntrica do ventrículo esquerdo', 'Aumento de enzimas oxidativas musculares'], ans: 2, exp: 'Adaptações centrais ocorrem no coração e sangue; mitocôndrias e capilares no músculo são adaptações periféricas.' },
+          { q: 'Por que a vVO2máx é tão útil para treinadores de corrida?', opts: ['Porque mede apenas a força de salto.', 'Porque traduz o teto aeróbio em ritmo (pace) prático para prescrever intervalados.', 'Porque substitui o aquecimento.', 'Porque é o ritmo ideal da maratona.'], ans: 1, exp: 'A vVO2máx une VO2máx e economia em um ritmo real de pista/rua, ótimo para calibrar tiros de alta intensidade.' },
+          { isCase: true, q: 'ESTUDO DE CASO: Mariana treinou 8 semanas consistentes e hoje, correndo a 6:00/km no plano, sua FC média caiu de 158 para 144 bpm. Ela acha que "não está mais se esforçando". Como explicar?', opts: ['O relógio certamente quebrou.', 'Mandar correr a 5:00/km todo dia para a FC subir.', 'Explicar que a queda da FC no mesmo pace mostra ganho de Volume Sistólico e extração periférica — evolução aeróbia real!', 'Suspender os treinos por suspeita de overtraining.'], ans: 2, exp: 'Exato! Menor FC para a mesma carga externa (pace) é a assinatura clássica de melhora cardiovascular. O erro comum do aluno é achar que só houve treino se a FC bater no teto.' }
+        ],
+        summary: [
+          'Equação de Fick: VO2 = FC × Volume Sistólico × Dif. a-vO2 (entrega central × extração periférica).',
+          'O treino aeróbio eleva o Volume Sistólico e reduz a FC em repouso e em ritmos submáximos.',
+          'A vVO2máx (sustentável por ~5–7 min) transforma o teto aeróbio em referência prática de ritmo.'
+        ]
+      },
+
+      // ==================== DIA 3 ====================
+      {
+        id: 3,
+        module: 'Módulo 1 • Fisiologia da Corrida',
+        title: 'Limiares Fisiológicos (LT1 e LT2)',
+        lesson: {
+          intro: 'Os dois limiares fisiológicos — LT1 e LT2 — são os marcos reais que dividem o esforço em três domínios (moderado, pesado e severo). Entender o papel real do lactato elimina mitos antigos e dá precisão à prescrição.',
+          blocks: [
+            { tag: 'Desmistificando', title: 'Lactato é combustível (Lançadeira de Lactato)', text: 'O lactato não é lixo tóxico nem causa dor muscular tardia (DMIT, 24–48h depois, que vem de microlesões mecânicas). Pela lançadeira de lactato, ele é transportado e oxidado como combustível pelo coração e fibras oxidativas. A fadiga aguda vem dos íons H⁺.', coach: 'Na prática da assessoria: o lactato volta ao basal em <1h pós-treino; nunca diga que o trote do dia seguinte serve para "limpar ácido lático".' },
+            { tag: 'Limiar 1', title: 'LT1 — Limiar Aeróbio (~2 mmol/L)', text: 'Marca a primeira elevação sustentada do lactato acima do repouso. Abaixo do LT1 (domínio moderado), o esforço é confortável, permite falar frases completas e gera baixíssima fadiga autonômica.', coach: 'Na prática da assessoria: é o teto das rodagens leves (Z2). Passar dele nos dias fáceis sabota a recuperação.' },
+            { tag: 'Limiar 2', title: 'LT2 — Limiar de Lactato / MLSS (~4 mmol/L)', text: 'Maior intensidade em que a produção e a remoção de lactato ainda ficam em equilíbrio dinâmico (MLSS — Máxima Fase Estável de Lactato). Sustentável por ~45–60 min em esforço máximo.', coach: 'Na prática da assessoria: acima do LT2 (domínio severo), a fadiga dispara. Tempo runs trabalham bem próximos ao LT2.' },
+            { tag: '3 Domínios', title: 'Como LT1 e LT2 organizam o treino', text: 'Abaixo de LT1 = Domínio Moderado (base). Entre LT1 e LT2 = Domínio Pesado (limiar/maratona). Acima de LT2 = Domínio Severo (VO2máx/intervalados).', formula: 'Domínio 1 (<LT1)  |  Domínio 2 (LT1–LT2)  |  Domínio 3 (>LT2)' }
+          ]
+        },
+        diagram: {
+          title: 'Curva de Lactato vs. Velocidade (LT1, LT2 e 3 Domínios)',
+          caption: 'A inflexão exponencial do lactato delimita os 3 domínios fisiológicos de intensidade.',
+          svg: `<svg viewBox="0 0 600 245" role="img" aria-label="Curva de lactato e limiares">
+            <rect x="52" y="18" width="185" height="165" fill="#10b981" fill-opacity="0.12"/>
+            <rect x="237" y="18" width="165" height="165" fill="#ffd600" fill-opacity="0.18"/>
+            <rect x="402" y="18" width="170" height="165" fill="#ef4444" fill-opacity="0.14"/>
+            <rect x="52" y="18" width="520" height="165" fill="none" stroke="var(--border)" stroke-width="1.5"/>
+
+            <g font-size="10.5" font-weight="800" text-anchor="middle" fill="var(--text)">
+              <text x="144" y="36">DOMÍNIO 1 (&lt;LT1)</text>
+              <text x="319" y="36">DOMÍNIO 2 (LT1–LT2)</text>
+              <text x="487" y="36">DOMÍNIO 3 (&gt;LT2)</text>
+            </g>
+
+            <line x1="237" y1="18" x2="237" y2="183" stroke="#10b981" stroke-width="2" stroke-dasharray="5 4"/>
+            <line x1="402" y1="18" x2="402" y2="183" stroke="#d97706" stroke-width="2" stroke-dasharray="5 4"/>
+
+            <path d="M56 168 L185 165 Q237 160 320 138 Q398 115 458 68 T558 24" fill="none" stroke="var(--text)" stroke-width="3.5" stroke-linecap="round"/>
+
+            <circle cx="237" cy="158" r="5.5" fill="#10b981" stroke="#fff" stroke-width="2"/>
+            <rect x="202" y="128" width="70" height="20" rx="6" fill="#10b981"/>
+            <text x="237" y="142" text-anchor="middle" font-size="10" font-weight="800" fill="#fff">LT1 (~2)</text>
+
+            <circle cx="402" cy="112" r="5.5" fill="#d97706" stroke="#fff" stroke-width="2"/>
+            <rect x="367" y="82" width="70" height="20" rx="6" fill="#d97706"/>
+            <text x="402" y="96" text-anchor="middle" font-size="10" font-weight="800" fill="#fff">LT2 (~4)</text>
+
+            <text x="44" y="170" text-anchor="end" font-size="10" fill="var(--text-muted)">1</text>
+            <text x="44" y="140" text-anchor="end" font-size="10" fill="var(--text-muted)">2</text>
+            <text x="44" y="112" text-anchor="end" font-size="10" fill="var(--text-muted)">4</text>
+            <text x="44" y="30" text-anchor="end" font-size="10" fill="var(--text-muted)">10+</text>
+            <text x="312" y="206" text-anchor="middle" font-size="11" font-weight="700" fill="var(--text)">Velocidade de Corrida →</text>
+            <text x="312" y="226" text-anchor="middle" font-size="10" fill="var(--text-muted)">Eixo Y: Lactato Sanguíneo (mmol/L) • MLSS = Máxima Fase Estável de Lactato</text>
+          </svg>`
+        },
+        mindMap: {
+          center: 'LT1 & LT2',
+          nodes: [
+            { id: 'n1', label: 'Lançadeira\nde Lactato', x: 115, y: 60, title: 'Lactato como Combustível', desc: 'Transportado entre fibras e órgãos para ser oxidado em ATP. Não causa dor muscular tardia (DMIT).', app: 'Use ciência atualizada para educar seus alunos e ganhar autoridade.' },
+            { id: 'n2', label: 'LT1\n(Aeróbio)', x: 485, y: 60, title: 'Limiar Aeróbio (~2 mmol/L)', desc: 'Primeira subida do lactato acima do basal. Separa o domínio fácil (base) do moderado.', app: 'Teto das rodagens leves; teste da fala ajuda a controlá-lo sem exame de sangue.' },
+            { id: 'n3', label: 'LT2 / MLSS\n(Limiar)', x: 115, y: 200, title: 'Limiar de Lactato (~4 mmol/L)', desc: 'Maior ritmo onde produção e remoção de lactato ainda se equilibram (~45–60 min máximo).', app: 'Treinos de Tempo Run empurram o LT2 para velocidades maiores.' },
+            { id: 'n4', label: '3 Domínios\nFisiológicos', x: 485, y: 200, title: 'Moderado, Pesado e Severo', desc: 'Abaixo de LT1 (estável), entre LT1–LT2 (estável com esforço alto) e acima de LT2 (sem equilíbrio, fadiga rápida).', app: 'Todo modelo de 5 zonas deriva desses 3 domínios fisiológicos.' }
+          ]
+        },
+        flashcards: [
+          { id: 'd3f1', front: 'O lactato é o causador da dor muscular tardia (DMIT) 24–48h após o treino?', back: 'Não! O lactato normaliza em <1 hora. A DMIT é causada por microlesões mecânicas e inflamação nas fibras musculares.' },
+          { id: 'd3f2', front: 'O que é a "lançadeira de lactato" (lactate shuttle)?', back: 'É o mecanismo pelo qual o lactato produzido em fibras glicolíticas é transportado e usado como combustível por fibras oxidativas e pelo coração.' },
+          { id: 'd3f3', front: 'O que diferencia LT1 de LT2 na curva de lactato?', back: 'LT1 (~2 mmol/L) é a primeira elevação acima do repouso (teto do fácil). LT2 (~4 mmol/L / MLSS) é o teto do equilíbrio entre produção e remoção.' },
+          { id: 'd3f4', front: 'O que acontece fisiologicamente quando o corredor corre acima do LT2?', back: 'A produção de lactato e íons H⁺ supera a capacidade de remoção; eles acumulam continuamente e a exaustão ocorre em poucos minutos.' },
+          { id: 'd3f5', front: 'Qual duração de esforço máximo corresponde aproximadamente ao ritmo de LT2?', back: 'Cerca de 45 a 60 minutos (ritmo aproximado de 10 km a 15 km em corredores bem treinados).' },
+          { id: 'd3f6', front: 'Quais são os 3 domínios fisiológicos delimitados por LT1 e LT2?', back: 'Domínio 1 (<LT1: leve/base), Domínio 2 (entre LT1 e LT2: pesado/limiar) e Domínio 3 (>LT2: severo/VO2máx).' }
+        ],
+        quiz: [
+          { q: 'Qual afirmação sobre o lactato está CORRETA?', opts: ['Cristaliza no músculo por 48h causando DMIT.', 'Serve de substrato energético via lançadeira de lactato.', 'Só existe acima de 95% da FCmáx.', 'Deve ser zerado com gelo após rodagens leves.'], ans: 1, exp: 'O lactato é combustível nobre. Erro comum: culpá-lo pela dor do dia seguinte.' },
+          { q: 'O que define o MLSS / LT2?', opts: ['Ritmo de caminhada leve.', 'Maior intensidade com equilíbrio dinâmico entre produção e remoção de lactato.', 'Ponto em que o sistema aeróbio desliga.', 'Frequência cardíaca de repouso.'], ans: 1, exp: 'No LT2/MLSS o lactato fica elevado, mas estável. Um pouco acima dele, sobe sem parar.' },
+          { q: 'Em qual domínio fisiológico devem ficar as rodagens leves de construção de base?', opts: ['Abaixo do LT1 (Domínio 1)', 'Acima do LT2 (Domínio 3)', 'Sempre no limite do MLSS', 'Em esforço anaeróbio máximo'], ans: 0, exp: 'Abaixo do LT1 o corpo constrói mitocôndrias e capilares com rápida recuperação.' },
+          { isCase: true, q: 'ESTUDO DE CASO: Um aluno sente dor forte nas coxas 36h após um treino de descidas e pergunta se deve fazer um trote forte para "quebrar o ácido lático acumulado". Qual a resposta técnica?', opts: ['Sim, o ácido lático fica preso por 3 dias.', 'Explicar que o lactato já sumiu em <1h; a dor é DMIT (dano mecânico) e o ideal é recuperação leve ou descanso, não trote forte.', 'Mandar fazer tiros de 400 m.', 'Proibir corrida por 30 dias.'], ans: 1, exp: 'Perfeito! Corrigir o mito do lactato evita que o aluno faça treinos fortes sobre fibras ainda inflamadas por dano excêntrico.' }
+        ],
+        summary: [
+          'Lactato é combustível (lançadeira de lactato) e não causa DMIT; a acidose aguda vem dos íons H⁺.',
+          'LT1 (~2 mmol/L) delimita o teto do treino fácil; LT2 (~4 mmol/L / MLSS) delimita o equilíbrio máximo de lactato.',
+          'LT1 e LT2 dividem o treino em 3 domínios fisiológicos que guiam toda a periodização.'
+        ]
+      },
+
+      // ==================== DIA 4 ====================
+      {
+        id: 4,
+        module: 'Módulo 1 • Fisiologia da Corrida',
+        title: 'Economia de Corrida (EC)',
+        lesson: {
+          intro: 'Dois corredores podem ter exatamente o mesmo VO2máx e terminar um 10 km com minutos de diferença. O segredo muitas vezes está na Economia de Corrida (EC): quanto oxigênio você gasta para sustentar um determinado pace submáximo.',
+          blocks: [
+            { tag: 'Definição', title: 'O "km por litro" do corredor', text: 'Economia de Corrida é o custo energético (ml O₂/kg/km) em velocidade submáxima. Quanto menor o consumo de O₂ no mesmo pace, mais econômico é o atleta — sobrando reserva para correr mais rápido ou por mais tempo.', coach: 'Na prática da assessoria: um atleta com VO2máx menor pode vencer outro com VO2máx maior se tiver excelente economia.' },
+            { tag: 'Os 3 Pilares', title: 'Tríade do Desempenho de Endurance', text: 'A performance em provas de fundo depende de: 1) VO2máx (tamanho do motor), 2) Fração sustentável / % do VO2máx no LT2 (quanto do motor você usa) e 3) Economia de Corrida (eficiência do motor).', formula: 'Desempenho = VO2máx + % Sustentável (LT2) + Economia de Corrida' },
+            { tag: 'Modelo Massa-Mola', title: 'Energia Elástica e Rigidez Tendínea (Stiffness)', text: 'Na aterrissagem, tendões (especialmente o de Aquiles) esticam armazenando energia elástica e a devolvem gratuitamente na propulsão. Boa rigidez tendínea reduz o custo muscular de cada passada.', coach: 'Na prática da assessoria: é por isso que o sóleo e o tendão de Aquiles bem treinados economizam energia a cada quilômetro.' },
+            { tag: 'Como Treinar EC', title: 'Musculação pesada, pliometria e volume', text: 'A ciência mostra que 3 intervenções melhoram consistentemente a EC: 1) Força máxima (cargas altas, poucas repetições, longe da falha), 2) Pliometria progressiva (melhora stiffness) e 3) Volume aeróbio acumulado ao longo de meses/anos.', coach: 'Na prática da assessoria: séries longas de 20 repetições leves transferem muito menos para a EC do que força pesada + saltos bem dosados.' }
+          ]
+        },
+        diagram: {
+          title: 'Tríade do Desempenho + Modelo Massa-Mola do Tendão',
+          caption: 'A Economia de Corrida integra a tríade de performance e aproveita a energia elástica dos tendões.',
+          svg: `<svg viewBox="0 0 600 235" role="img" aria-label="Tríade da performance e modelo massa-mola">
+            <!-- Esquerda: Tríade -->
+            <text x="155" y="24" text-anchor="middle" font-size="11.5" font-weight="800" fill="var(--text)">1. TRÍADE DO DESEMPENHO</text>
+            <polygon points="155,46 65,182 245,182" fill="none" stroke="#ffd600" stroke-width="2.5" stroke-dasharray="5 4"/>
+            <rect x="95" y="36" width="120" height="32" rx="16" fill="var(--graphite)"/>
+            <text x="155" y="56" text-anchor="middle" font-size="11" font-weight="800" fill="#ffd600">VO₂máx</text>
+
+            <rect x="18" y="166" width="122" height="34" rx="16" fill="var(--surface)" stroke="var(--border)" stroke-width="1.5"/>
+            <text x="79" y="187" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--text)">% Sustentável (LT2)</text>
+
+            <rect x="166" y="166" width="132" height="34" rx="16" fill="#10b981"/>
+            <text x="232" y="187" text-anchor="middle" font-size="10.5" font-weight="800" fill="#fff">Economia (EC)</text>
+
+            <!-- Divisória -->
+            <line x1="315" y1="20" x2="315" y2="215" stroke="var(--border)" stroke-width="1.5"/>
+
+            <!-- Direita: Massa-Mola -->
+            <text x="458" y="24" text-anchor="middle" font-size="11.5" font-weight="800" fill="var(--text)">2. MODELO MASSA-MOLA</text>
+            <circle cx="385" cy="68" r="18" fill="var(--graphite)"/>
+            <text x="385" y="72" text-anchor="middle" font-size="10" font-weight="700" fill="#ffd600">Massa</text>
+            <path d="M385 86 L375 98 L395 110 L375 122 L395 134 L385 146" fill="none" stroke="#10b981" stroke-width="3"/>
+            <line x1="350" y1="148" x2="420" y2="148" stroke="var(--text-muted)" stroke-width="2"/>
+            <text x="385" y="168" text-anchor="middle" font-size="10" font-weight="700" fill="var(--text)">Aterrissagem</text>
+            <text x="385" y="182" text-anchor="middle" font-size="9.5" fill="var(--text-muted)">Armazena energia</text>
+
+            <path d="M425 110 L465 110" stroke="#ffd600" stroke-width="3"/>
+            <polygon points="465,104 477,110 465,116" fill="#ffd600"/>
+
+            <circle cx="525" cy="54" r="18" fill="#10b981"/>
+            <text x="525" y="58" text-anchor="middle" font-size="10" font-weight="700" fill="#fff">Impulso</text>
+            <path d="M525 72 L517 88 L533 104 L517 120 L533 136 L525 148" fill="none" stroke="#ffd600" stroke-width="3"/>
+            <line x1="490" y1="148" x2="560" y2="148" stroke="var(--text-muted)" stroke-width="2"/>
+            <text x="525" y="168" text-anchor="middle" font-size="10" font-weight="700" fill="var(--text)">Propulsão</text>
+            <text x="525" y="182" text-anchor="middle" font-size="9.5" fill="var(--text-muted)">Devolve energia grátis</text>
+
+            <text x="458" y="212" text-anchor="middle" font-size="10" font-weight="700" fill="#10b981">Força pesada + Pliometria ↑ Rigidez Tendínea</text>
+          </svg>`
+        },
+        mindMap: {
+          center: 'Economia (EC)',
+          nodes: [
+            { id: 'n1', label: 'Definição\n(Custo de O₂)', x: 115, y: 60, title: 'Custo Energético Submáximo', desc: 'Mede quanto O₂ o corredor consome por kg/km em um pace submáximo. Menor custo = maior eficiência.', app: 'Mesmo sem subir o VO2máx, melhorar 3–5% na EC derruba minutos em provas longas.' },
+            { id: 'n2', label: 'Energia\nElástica', x: 485, y: 60, title: 'Tendão como Mola (Stiffness)', desc: 'Tendões rígidos na medida certa armazenam impacto e devolvem propulsão elástica gratuita.', app: 'Saltos pliométricos progressivos otimizam o ciclo alongamento-encurtamento.' },
+            { id: 'n3', label: 'Força Máxima\n& Pliometria', x: 115, y: 200, title: 'Musculação para Corredores', desc: 'Cargas altas (3–6 reps, longe da falha) melhoram recrutamento neural e rigidez tendínea sem hipertrofia excessiva.', app: 'Encaixe 2x/semana de força específica focada em panturrilha, glúteos e quadríceps.' },
+            { id: 'n4', label: 'Volume &\nBiomecânica', x: 485, y: 200, title: 'Eficiência Mecânica', desc: 'Anos de volume consistente refinam o padrão motor, reduzindo oscilações verticais excessivas e desperdício.', app: 'Evite mudanças bruscas de pisada; trabalhe força e consistência antes.' }
+          ]
+        },
+        flashcards: [
+          { id: 'd4f1', front: 'O que é Economia de Corrida (EC)?', back: 'É o consumo de oxigênio (custo energético) necessário para manter uma determinada velocidade submáxima de corrida.' },
+          { id: 'd4f2', front: 'Quais são os 3 pilares fisiológicos do desempenho em provas de fundo?', back: '1) VO2máx, 2) Fração sustentável do VO2máx (Limiares/LT2) e 3) Economia de Corrida.' },
+          { id: 'd4f3', front: 'Como o modelo massa-mola explica a economia na corrida?', back: 'Os tendões (como o de Aquiles) funcionam como molas: esticam na aterrissagem armazenando energia elástica e a devolvem na propulsão com menor gasto de ATP.' },
+          { id: 'd4f4', front: 'Qual tipo de treino de força traz maior transferência para a Economia de Corrida?', back: 'Força máxima (cargas mais altas, poucas repetições, boa técnica e longe da falha) combinada a pliometria progressiva.' },
+          { id: 'd4f5', front: 'Por que a musculação pesada bem feita não deixa o corredor "pesado e lento"?', back: 'Porque treinos de força neural (poucas reps e baixo volume hipertrófico) aumentam a força relativa e a rigidez tendínea sem ganho expressivo de massa corporal.' },
+          { id: 'd4f6', front: 'Além de força e pliometria, qual outro fator melhora a Economia de Corrida a longo prazo?', back: 'O volume aeróbio acumulado de forma consistente ao longo de meses e anos, que refina o recrutamento motor.' }
+        ],
+        quiz: [
+          { q: 'Se o Atleta A consome 42 ml/kg/min a 4:30/km e o Atleta B consome 48 ml/kg/min no mesmo pace, quem tem melhor Economia de Corrida?', opts: ['Atleta B, pois gasta mais oxigênio.', 'Atleta A, pois gasta menos oxigênio para manter a mesma velocidade.', 'Ambos têm a mesma economia.', 'Não é possível saber sem saber a altura.'], ans: 1, exp: 'Melhor economia significa MENOR custo de O₂ no mesmo ritmo submáximo — como um carro que faz mais km/litro.' },
+          { q: 'Qual intervenção na musculação tem maior respaldo científico para melhorar a Economia de Corrida?', opts: ['Séries de 25–30 repetições com carga bem leve até a falha.', 'Força máxima (cargas altas, poucas reps) + pliometria progressiva.', 'Apenas alongamento estático antes de correr.', 'Evitar qualquer exercício para membros inferiores.'], ans: 1, exp: 'Força máxima e pliometria aumentam a rigidez tendínea (stiffness) e a eficiência neuromuscular. Erro comum: prescrever só "resistência muscular localizada" leve.' },
+          { q: 'No modelo massa-mola, qual estrutura atua como principal mola elástica na propulsão?', opts: ['Bíceps braquial', 'Complexo panturrilha e tendão de Aquiles', 'Músculos faciais', 'Diafragma'], ans: 1, exp: 'O tendão de Aquiles e o sóleo absorvem e devolvem grande fração da energia elástica a cada passada.' },
+          { isCase: true, q: 'ESTUDO DE CASO: Carla tem VO2máx já alto (54 ml/kg/min), corre 45 km/semana há 2 anos, mas nunca faz musculação por medo de "ficar pesada". Seu tempo nos 10 km estagnou. O que recomendar?', opts: ['Dobrar o volume de corrida para 90 km/semana de uma vez.', 'Incluir 2 sessões/semana de força máxima (ex.: terra, búlgaro, panturrilha) e saltos pliométricos leves para elevar sua Economia de Corrida.', 'Fazer apenas abdominais e braços.', 'Parar de correr por 1 mês.'], ans: 1, exp: 'Excelente! Quando o VO2máx já está desenvolvido, trabalhar Economia de Corrida via força pesada e pliometria é uma das alavancas mais seguras e eficazes.' }
+        ],
+        summary: [
+          'Economia de Corrida é o custo de O₂ em ritmo submáximo; junto com VO2máx e LT2 forma a tríade da performance.',
+          'Tendões funcionam como molas elásticas (modelo massa-mola), reduzindo o gasto muscular na propulsão.',
+          'Força máxima, pliometria progressiva e volume aeróbio consistente são os pilares para melhorar a EC.'
+        ]
+      },
+
+      // ==================== DIA 5 ====================
+      {
+        id: 5,
+        module: 'Módulo 1 • Fisiologia da Corrida',
+        title: 'Zonas de Treino na Prática (FC, Pace e PSE)',
+        lesson: {
+          intro: 'Traduzir LT1 e LT2 para o dia a dia exige um sistema de zonas claro. O modelo de 5 zonas é o mais usado na assessoria, mas ele só funciona bem quando o treinador cruza três métricas: FC, Pace e PSE.',
+          blocks: [
+            { tag: 'Modelo de 5 Zonas', title: 'Alinhando Z1–Z5 aos Limiares', text: 'Z1 (Regenerativo, PSE 2–3) • Z2 (Base Aeróbia / até LT1, PSE 3–4) • Z3 (Moderado / Zona Cinzenta, PSE 5–6) • Z4 (Limiar / LT2, PSE 7–8) • Z5 (VO2máx / Intervalados, PSE 9–10).', coach: 'Na prática da assessoria: Z1 e Z2 ficam abaixo de LT1; Z3 e Z4 ficam entre LT1 e LT2; Z5 fica acima de LT2.' },
+            { tag: 'Triangulação', title: 'Carga Externa (Pace) vs. Carga Interna (FC e PSE)', text: 'O Pace mostra quanto você produziu (carga externa). A FC e a PSE (escala de Borg 0–10) mostram quanto isso custou ao organismo hoje (carga interna).', formula: 'Controle Preciso = Pace (Externo) + FC & PSE (Interno)', coach: 'Na prática da assessoria: no calor, em subidas ou após noite mal dormida, o Pace engana — guie o treino pela PSE e pela FC!' },
+            { tag: 'Fenômeno Comum', title: 'Deriva Cardíaca (Cardiac Drift)', text: 'Em corridas longas (>45–60 min), especialmente no calor, a FC sobe gradualmente mesmo mantendo o mesmo pace, devido à perda de água (queda do volume plasmático) e desvio de sangue para a pele.', coach: 'Na prática da assessoria: uma deriva de 3–5% em longões é esperada; se disparar rápido demais, indica calor excessivo, desidratação ou ritmo forte demais.' },
+            { tag: 'Erro Clássico', title: 'A Armadilha da "Zona Cinzenta" (Z3 constante)', text: 'Corredores sem orientação tendem a correr quase todos os dias em Z3: rápido demais para recuperar bem e devagar demais para gerar estímulo máximo de limiar ou VO2máx.', coach: 'Na prática da assessoria: proteja a Z2 nos dias fáceis para que o aluno chegue inteiro para entregar qualidade na Z4/Z5.' }
+          ]
+        },
+        diagram: {
+          title: 'Mapa das 5 Zonas: FC, PSE (Borg 0–10) e Objetivo',
+          caption: 'Relação prática entre zonas de treino, percepção de esforço e limiares fisiológicos.',
+          svg: `<svg viewBox="0 0 600 240" role="img" aria-label="Mapa das 5 zonas de treino">
+            <g font-size="11" font-weight="700">
+              <rect x="20" y="16" width="560" height="36" rx="8" fill="#ef4444" fill-opacity="0.18" stroke="#ef4444"/>
+              <text x="34" y="39" fill="var(--text)">Z5 • VO₂máx (&gt;LT2)</text>
+              <text x="275" y="39" fill="var(--text-muted)">93–100% FCmáx</text>
+              <text x="415" y="39" fill="var(--text)">PSE 9–10</text>
+              <text x="566" y="39" text-anchor="end" fill="#ef4444">Tiros 2–5 min</text>
+
+              <rect x="20" y="60" width="560" height="36" rx="8" fill="#ffd600" fill-opacity="0.22" stroke="#d97706"/>
+              <text x="34" y="83" fill="var(--text)">Z4 • Limiar (LT2)</text>
+              <text x="275" y="83" fill="var(--text-muted)">86–92% FCmáx</text>
+              <text x="415" y="83" fill="var(--text)">PSE 7–8</text>
+              <text x="566" y="83" text-anchor="end" fill="#d97706">Tempo Run</text>
+
+              <rect x="20" y="104" width="560" height="36" rx="8" fill="#9ca3af" fill-opacity="0.22" stroke="#6b7280" stroke-dasharray="4 3"/>
+              <text x="34" y="127" fill="var(--text)">Z3 • Zona Cinzenta</text>
+              <text x="275" y="127" fill="var(--text-muted)">78–85% FCmáx</text>
+              <text x="415" y="127" fill="var(--text)">PSE 5–6</text>
+              <text x="566" y="127" text-anchor="end" fill="var(--text-muted)">Usar com critério</text>
+
+              <rect x="20" y="148" width="560" height="36" rx="8" fill="#3b82f6" fill-opacity="0.16" stroke="#3b82f6"/>
+              <text x="34" y="171" fill="var(--text)">Z2 • Base Aeróbia (&lt;LT1)</text>
+              <text x="275" y="171" fill="var(--text-muted)">68–77% FCmáx</text>
+              <text x="415" y="171" fill="var(--text)">PSE 3–4</text>
+              <text x="566" y="171" text-anchor="end" fill="#3b82f6">Rodagens / Longão</text>
+
+              <rect x="20" y="192" width="560" height="36" rx="8" fill="#10b981" fill-opacity="0.16" stroke="#10b981"/>
+              <text x="34" y="215" fill="var(--text)">Z1 • Regenerativo</text>
+              <text x="275" y="215" fill="var(--text-muted)">&lt;68% FCmáx</text>
+              <text x="415" y="215" fill="var(--text)">PSE 2–3</text>
+              <text x="566" y="215" text-anchor="end" fill="#10b981">Recuperação ativa</text>
+            </g>
+          </svg>`
+        },
+        mindMap: {
+          center: 'Zonas na Prática',
+          nodes: [
+            { id: 'n1', label: 'Triangulação\nFC+Pace+PSE', x: 115, y: 60, title: 'Cruzar 3 Métricas', desc: 'Pace mede carga externa; FC e PSE medem carga interna. Juntas evitam erros em dias atípicos.', app: 'Peça sempre a nota de PSE (0–10) no feedback de cada treino.' },
+            { id: 'n2', label: 'Deriva\nCardíaca', x: 485, y: 60, title: 'Cardiac Drift', desc: 'Subida gradual da FC no mesmo pace em treinos longos por desidratação e calor.', app: 'Hidrate bem e ajuste o pace no calor para manter a carga interna controlada.' },
+            { id: 'n3', label: 'Zona Cinzenta\n(Z3)', x: 115, y: 200, title: 'Armadilha da Z3 Constante', desc: 'Treinar sempre "meio forte" acumula fadiga crônica sem maximizar adaptações de base nem de limiar.', app: 'Separe claramente dias leves (Z2) de dias de qualidade (Z4/Z5).' },
+            { id: 'n4', label: 'Contexto\nAmbiental', x: 485, y: 200, title: 'Calor, Subida e Fadiga', desc: 'Um pace de 5:30/km a 18°C no plano tem custo fisiológico totalmente diferente de 5:30/km a 33°C com subida.', app: 'No calor forte, solte o pace e treine por esforço (PSE/FC).' }
+          ]
+        },
+        flashcards: [
+          { id: 'd5f1', front: 'Qual a diferença entre carga externa e carga interna na corrida?', back: 'Carga externa é o trabalho feito (pace, distância, altimetria). Carga interna é a resposta fisiológica do corpo (FC, PSE, lactato).' },
+          { id: 'd5f2', front: 'Na escala de Borg (0–10), qual PSE corresponde aproximadamente à Zona 2 (Base)?', back: 'PSE 3 a 4/10: ritmo confortável onde é possível conversar em frases completas.' },
+          { id: 'd5f3', front: 'O que é deriva cardíaca (cardiac drift)?', back: 'É o aumento progressivo da FC ao longo de um exercício contínuo mesmo mantendo o mesmo pace, ligado à desidratação e termorregulação.' },
+          { id: 'd5f4', front: 'Por que a "Zona Cinzenta" (Z3 constante) prejudica a evolução do corredor amador?', back: 'Porque gera fadiga alta demais para recuperar bem entre sessões, mas intensidade baixa demais para estimular ao máximo o LT2 ou VO2máx.' },
+          { id: 'd5f5', front: 'Quando a PSE é mais confiável do que o Pace do relógio?', back: 'Em dias quentes/úmidos, percursos com subidas, vento forte, tiros curtos (onde a FC demora a subir) ou semanas de pouco sono.' },
+          { id: 'd5f6', front: 'Onde ficam posicionados LT1 e LT2 no modelo de 5 zonas?', back: 'LT1 marca o teto da Zona 2; LT2 marca a faixa da Zona 4 (limiar).' }
+        ],
+        quiz: [
+          { q: 'Qual métrica representa CARGA EXTERNA na prescrição de corrida?', opts: ['Frequência Cardíaca (FC)', 'Percepção Subjetiva de Esforço (PSE)', 'Pace (min/km) e distância', 'Concentração de lactato'], ans: 2, exp: 'Pace e distância medem o trabalho externo realizado; FC, PSE e lactato medem a carga interna.' },
+          { q: 'O que causa principalmente a deriva cardíaca em um longão de 90 minutos no calor?', opts: ['Aumento repentino do VO2máx.', 'Perda de volume plasmático (desidratação) e desvio de sangue para a pele, reduzindo o VS e forçando a FC a subir.', 'Erro obrigatório do GPS.', 'Falta de aquecimento.'], ans: 1, exp: 'Com menos volume sistólico disponível, o coração precisa bater mais rápido (FC ↑) para manter o mesmo débito cardíaco.' },
+          { q: 'Em qual faixa de PSE (0–10) costuma ficar um treino de Limiar (Zona 4 / Tempo Run)?', opts: ['PSE 1–2', 'PSE 3–4', 'PSE 7–8', 'PSE 10 absoluto'], ans: 2, exp: 'Zona 4 é "confortavelmente difícil" (PSE 7–8): exige concentração, permite falar apenas palavras soltas, mas é sustentável.' },
+          { isCase: true, q: 'ESTUDO DE CASO: Rafael corre 4x/semana sempre a 84% da FCmáx (PSE 6–7) porque acha que "se não terminar ofegante, não treinou". Estagnou nos 10 km e vive com pernas pesadas. Qual o ajuste?', opts: ['Aumentar para 95% da FCmáx nos 4 dias.', 'Tirar da Zona Cinzenta: transformar 3 treinos em Z2 real (PSE 3–4) e manter 1 sessão estruturada de qualidade (Z4/limiar).', 'Correr 7x/semana no mesmo ritmo.', 'Trocar toda corrida por caminhada.'], ans: 1, exp: 'Exato! Sair da Z3 constante reduz a fadiga acumulada e permite evoluir tanto na base quanto na velocidade.' }
+        ],
+        summary: [
+          'Z1–Z2 ficam abaixo de LT1 (base), Z3–Z4 entre LT1 e LT2 (moderado/limiar) e Z5 acima de LT2 (VO2máx).',
+          'Sempre triangule Pace (carga externa) com FC e PSE (carga interna), especialmente no calor e em subidas.',
+          'Fuja da Zona Cinzenta constante: dias fáceis devem ser realmente fáceis (Z2) para sustentar a qualidade nos dias fortes.'
+        ]
+      },
+
+      // ==================== DIA 6 ====================
+      {
+        id: 6,
+        module: 'Módulo 1 • Fisiologia da Corrida',
+        title: 'Fibras Musculares e Adaptações Periféricas',
+        lesson: {
+          intro: 'Nem todas as fibras musculares das pernas funcionam igual. Conhecer os tipos de fibra e a ordem exata em que o sistema nervoso as recruta explica por que tanto os tiros quanto os longões são indispensáveis.',
+          blocks: [
+            { tag: 'Os 3 Tipos', title: 'Tipo I, Tipo IIa e Tipo IIx', text: '• Tipo I (Lentas/Oxidativas): ricas em mitocôndrias e capilares, altíssima resistência à fadiga, força moderada.\n• Tipo IIa (Rápidas Oxidativo-Glicolíticas): híbridas e muito treináveis — geram boa força com resistência razoável.\n• Tipo IIx (Rápidas Glicolíticas): explosão máxima, poucas mitocôndrias, fadigam em segundos.', coach: 'Na prática da assessoria: o treino de endurance converte características de fibras IIx em direção ao perfil IIa (mais resistente).' },
+            { tag: 'Ordem de Recrutamento', title: 'Princípio do Tamanho de Henneman', text: 'O cérebro recruta unidades motoras da menor para a maior conforme a exigência de força ou velocidade: primeiro Tipo I, depois Tipo IIa e, em esforços máximos, Tipo IIx.', formula: 'Baixa força: Tipo I  →  Alta força/velocidade: Tipo I + IIa  →  Máxima: I + IIa + IIx' },
+            { tag: 'O Segredo do Longão', title: 'Recrutamento por Fadiga nas Tipo I', text: 'Mesmo em ritmo leve, quando a corrida passa de 75–90 minutos e as fibras Tipo I começam a fadigar (e esvaziar glicogênio), o sistema nervoso passa a recrutar fibras Tipo IIa para manter o ritmo!', coach: 'Na prática da assessoria: é por isso que o longão "ensina" fibras rápidas (IIa) a se comportarem de forma mais aeróbia no final da maratona.' },
+            { tag: 'Adaptações Periféricas', title: 'Mitocôndrias e Capilares', text: 'O estímulo aeróbio regular dispara sinais celulares (como PGC-1α) que aumentam o número de mitocôndrias (biogênese mitocondrial) e criam novos capilares (angiogênese) ao redor das fibras recrutadas.', coach: 'Na prática da assessoria: só se adapta a fibra que é recrutada — por isso combinar rodagens, longões e força/velocidade treina todo o espectro muscular.' }
+          ]
+        },
+        diagram: {
+          title: 'Princípio de Henneman: Recrutamento por Intensidade e Duração',
+          caption: 'Fibras IIa são recrutadas tanto por alta intensidade quanto por fadiga prolongada das Tipo I.',
+          svg: `<svg viewBox="0 0 600 230" role="img" aria-label="Recrutamento de fibras musculares">
+            <rect x="20" y="18" width="560" height="54" rx="10" fill="#ef4444" fill-opacity="0.16" stroke="#ef4444"/>
+            <text x="36" y="42" font-size="12" font-weight="800" fill="var(--text)">TIPO IIx (Explosão / Sprints máximos)</text>
+            <text x="36" y="60" font-size="10.5" fill="var(--text-muted)">Recrutadas em sprints máximos e força explosiva • Fadigam muito rápido</text>
+
+            <rect x="20" y="84" width="560" height="58" rx="10" fill="#ffd600" fill-opacity="0.22" stroke="#d97706"/>
+            <text x="36" y="108" font-size="12" font-weight="800" fill="var(--text)">TIPO IIa (Híbridas • Velocidade sustentada &amp; Final de Longão)</text>
+            <text x="36" y="127" font-size="10.5" fill="var(--text-muted)">Recrutadas em Z4/Z5, força pesada OU quando as Tipo I fadigam após 75–90 min</text>
+
+            <rect x="20" y="154" width="560" height="58" rx="10" fill="#10b981" fill-opacity="0.18" stroke="#10b981"/>
+            <text x="36" y="178" font-size="12" font-weight="800" fill="var(--text)">TIPO I (Oxidativas Lentas • Base de toda corrida)</text>
+            <text x="36" y="197" font-size="10.5" fill="var(--text-muted)">Sempre recrutadas primeiro (Henneman) • Ricas em mitocôndrias e capilares</text>
+          </svg>`
+        },
+        mindMap: {
+          center: 'Fibras Musculares',
+          nodes: [
+            { id: 'n1', label: 'Tipo I\n(Oxidativas)', x: 115, y: 60, title: 'Fibras Tipo I (Lentas)', desc: 'Alta densidade mitocondrial e capilar, excelente resistência à fadiga. São a base de toda corrida de rua.', app: 'Desenvolvidas com volume consistente em Z1/Z2.' },
+            { id: 'n2', label: 'Tipo IIa\n(Híbridas)', x: 485, y: 60, title: 'Fibras Tipo IIa (Muito Treináveis)', desc: 'Combinam força/velocidade com capacidade oxidativa. Decisivas em provas de 5 km a 42 km.', app: 'Treinadas via limiar, intervalados, musculação pesada e longões.' },
+            { id: 'n3', label: 'Princípio de\nHenneman', x: 115, y: 200, title: 'Ordem de Recrutamento', desc: 'Recrutamento progressivo do menor limiar para o maior: Tipo I → Tipo IIa → Tipo IIx.', app: 'Explica por que só correr devagar e curto não recruta todas as fibras necessárias.' },
+            { id: 'n4', label: 'Fadiga no\nLongão', x: 485, y: 200, title: 'Transição I → IIa por Duração', desc: 'Quando as fibras Tipo I esgotam glicogênio no longão, as IIa assumem o trabalho aeróbio.', app: 'Justifica fisiologicamente a necessidade do longão para meia e maratona.' }
+          ]
+        },
+        flashcards: [
+          { id: 'd6f1', front: 'Quais são as principais características das fibras musculares Tipo I?', back: 'Contração mais lenta, alta densidade de mitocôndrias e capilares, uso prioritário do sistema oxidativo e altíssima resistência à fadiga.' },
+          { id: 'd6f2', front: 'O que diz o Princípio do Tamanho de Henneman?', back: 'Que as unidades motoras são recrutadas em ordem crescente de tamanho/força: primeiro Tipo I, depois Tipo IIa e por último Tipo IIx.' },
+          { id: 'd6f3', front: 'Por que as fibras Tipo IIa são consideradas estratégicas para corredores?', back: 'Porque são híbridas e altamente adaptáveis: geram boa força/velocidade e ganham forte capacidade oxidativa com o treino.' },
+          { id: 'd6f4', front: 'Como um longão em ritmo leve consegue recrutar fibras Tipo IIa?', back: 'Pela fadiga progressiva e depleção de glicogênio das fibras Tipo I após ~75–90 min, forçando o sistema nervoso a recrutar as IIa para manter o pace.' },
+          { id: 'd6f5', front: 'O que acontece com o perfil das fibras Tipo IIx com o treinamento de endurance?', back: 'Elas sofrem transição funcional em direção ao perfil IIa, ganhando mais resistência oxidativa.' },
+          { id: 'd6f6', front: 'Por que a musculação pesada complementa o recrutamento da corrida leve?', back: 'Porque a alta exigência de força recruta imediatamente fibras IIa (e IIx) sem precisar correr até a exaustão, fortalecendo-as.' }
+        ],
+        quiz: [
+          { q: 'De acordo com o Princípio de Henneman, qual é a ordem normal de recrutamento conforme a força aumenta?', opts: ['IIx → IIa → I', 'I → IIa → IIx', 'IIa → I → IIx', 'Todas são recrutadas igual desde a caminhada'], ans: 1, exp: 'O sistema nervoso economiza energia recrutando primeiro as menores (Tipo I) e só aciona IIa e IIx quando a demanda exige.' },
+          { q: 'Por que o longão é essencial na preparação de uma maratona do ponto de vista das fibras musculares?', opts: ['Porque elimina as fibras Tipo I.', 'Porque a fadiga das Tipo I no final obriga o recrutamento e adaptação aeróbia das fibras Tipo IIa.', 'Porque só trabalha fibras IIx.', 'Porque reduz o número de capilares.'], ans: 1, exp: 'Na maratona, após ~2h, as fibras IIa precisam segurar o ritmo de forma aeróbia — e o longão treina exatamente isso.' },
+          { q: 'Qual adaptação periférica aumenta a capacidade da fibra de produzir ATP com oxigênio?', opts: ['Redução do volume plasmático', 'Biogênese mitocondrial e angiogênese', 'Perda de massa óssea', 'Aumento da FC de repouso'], ans: 1, exp: 'Mais mitocôndrias e mais capilares elevam diretamente a capacidade oxidativa local.' },
+          { isCase: true, q: 'ESTUDO DE CASO: Bruno treina para 21 km, mas faz apenas rodagens curtas de 40 min em Z2 e nunca faz longão, nem limiar, nem força. Aos 16 km da prova suas pernas "travam" e o ritmo despenca. Por quê?', opts: ['Falta de fibras Tipo IIx puras.', 'Ele treinou bem as Tipo I em duração curta, mas nunca recrutou e adaptou as fibras Tipo IIa para sustentar esforço prolongado/fadiga.', 'Porque 21 km é 100% anaeróbio.', 'Porque ele dormiu demais.'], ans: 1, exp: 'Na mosca! Sem longões progressivos, limiar ou força, as fibras IIa não estão preparadas para assumir quando as Tipo I fadigam no fim da prova.' }
+        ],
+        summary: [
+          'Tipo I = resistência pura; Tipo IIa = híbridas altamente treináveis; Tipo IIx = explosão máxima.',
+          'Pelo Princípio de Henneman, recrutamos I → IIa → IIx conforme cresce a força, a velocidade ou a fadiga.',
+          'Longões treinam fibras IIa por fadiga das Tipo I; limiar, tiros e força pesada as recrutam por intensidade.'
+        ]
+      },
+
+      // ==================== DIA 7 ====================
+      {
+        id: 7,
+        module: 'Módulo 1 • Fisiologia da Corrida',
+        title: 'Termorregulação, Hidratação e Combustível',
+        lesson: {
+          intro: 'Mesmo com VO2máx, limiar e economia afiados, um corredor pode quebrar no meio da prova por dois gargalos fisiológicos: falta de glicogênio (o famoso "muro") ou superaquecimento/desidratação.',
+          blocks: [
+            { tag: 'Combustível', title: 'Glicogênio Limitado vs. Gordura Abundante', text: 'Temos estoques quase ilimitados de gordura, mas o glicogênio (muscular + hepático) é limitado (~1.600 a 2.000 kcal), durando cerca de 90 a 120 minutos em ritmo moderado-forte. Quando acaba, surge o "muro" (queda brusca de pace).', coach: 'Na prática da assessoria: em treinos/provas >60–75 min, oriente a logística de reposição de carboidratos (géis/bebidas) e teste tudo nos treinos!' },
+            { tag: 'Calor & Sangue', title: 'Competição pelo Fluxo Sanguíneo', text: 'Para dissipar calor no exercício, o corpo desvia sangue para a pele (suor). Em dias quentes, há uma competição real entre enviar sangue para os músculos ativos e para a pele, elevando a FC e a PSE.', coach: 'Na prática da assessoria: no calor úmido (onde o suor evapora pior), ajuste o pace-alvo para mais lento desde o início.' },
+            { tag: 'Hidratação', title: 'Taxa de Sudorese e Desidratação', text: 'Perdas hídricas acima de ~2% do peso corporal reduzem o volume plasmático, pioram a termorregulação e aumentam a deriva cardíaca. Em provas longas, repor água + sódio evita tanto desidratação quanto hiponatremia (excesso de água sem sal).', formula: 'Alerta Prático: Perda > 2% do peso corporal ↓ Desempenho Aeróbio' },
+            { tag: 'Ética Profissional', title: 'Papel do Treinador vs. Nutricionista', text: 'O educador físico orienta logística de treino (horários de hidratação, testar gel no longão, identificar fadiga por falta de energia). Porém, a prescrição dietética individualizada e planos nutricionais são atribuição privativa do Nutricionista.', coach: 'Na prática da assessoria: trabalhe em parceria com nutricionistas esportivos — isso protege sua ética profissional e acelera o resultado do aluno.' }
+          ]
+        },
+        diagram: {
+          title: 'Depleção de Glicogênio e Balanço Térmico em Provas Longas',
+          caption: 'Sem reposição de carboidrato e líquido após 60–75 min, o glicogênio cai e a temperatura central sobe.',
+          svg: `<svg viewBox="0 0 600 235" role="img" aria-label="Depleção de glicogênio e temperatura">
+            <rect x="52" y="18" width="520" height="160" rx="8" fill="var(--surface)" stroke="var(--border)" stroke-width="1.5"/>
+            <line x1="270" y1="18" x2="270" y2="178" stroke="#ffd600" stroke-width="2" stroke-dasharray="5 4"/>
+            <rect x="208" y="24" width="124" height="20" rx="6" fill="#ffd600"/>
+            <text x="270" y="38" text-anchor="middle" font-size="10" font-weight="800" fill="#111315">Janela 60–75 min</text>
+
+            <!-- Glicogênio sem gel -->
+            <path d="M56 36 Q180 58 290 108 T480 168 L566 172" fill="none" stroke="#ef4444" stroke-width="3" stroke-dasharray="6 4"/>
+            <!-- Glicogênio com reposição -->
+            <path d="M56 36 Q180 52 290 78 T566 118" fill="none" stroke="#10b981" stroke-width="3.5"/>
+            <!-- Temperatura / Estresse Térmico -->
+            <path d="M56 155 Q220 135 380 95 T566 42" fill="none" stroke="#f59e0b" stroke-width="3"/>
+
+            <g font-size="10" font-weight="700" text-anchor="middle" fill="var(--text-muted)">
+              <text x="65" y="196">0 min</text><text x="195" y="196">45 min</text>
+              <text x="320" y="196">90 min</text><text x="450" y="196">120 min (Muro)</text><text x="555" y="196">150+ min</text>
+            </g>
+            <g transform="translate(55,220)" font-size="10.5" font-weight="700" fill="var(--text)">
+              <circle cx="0" cy="0" r="4.5" fill="#10b981"/><text x="9" y="4">Glicogênio c/ reposição</text>
+              <circle cx="170" cy="0" r="4.5" fill="#ef4444"/><text x="179" y="4">Sem reposição</text>
+              <circle cx="305" cy="0" r="4.5" fill="#f59e0b"/><text x="314" y="4">Estresse Térmico / FC</text>
+            </g>
+          </svg>`
+        },
+        mindMap: {
+          center: 'Calor & Energia',
+          nodes: [
+            { id: 'n1', label: 'Glicogênio\n& "O Muro"', x: 115, y: 60, title: 'Estoque Limitado de Carboidrato', desc: 'Dura ~90–120 min em ritmo forte. Quando esgota, o corpo depende só de gordura (mais lenta) e o pace despenca.', app: 'Treine o intestino usando carboidrato em longões acima de 60–75 min.' },
+            { id: 'n2', label: 'Fluxo:\nMúsculo vs Pele', x: 485, y: 60, title: 'Competição Cardiovascular', desc: 'No calor, parte do débito cardíaco vai para a pele resfriar o corpo, sobrando menos sangue para os músculos.', app: 'Reduza o pace-alvo em dias quentes/úmidos e priorize horários frescos.' },
+            { id: 'n3', label: 'Sudorese &\nHidratação', x: 115, y: 200, title: 'Perda >2% do Peso Corporal', desc: 'Desidratação reduz volume plasmático e acelera a fadiga. Beber água em excesso sem sódio gera risco de hiponatremia.', app: 'Incentive hidratação fracionada e atenção aos eletrólitos em provas longas.' },
+            { id: 'n4', label: 'Limite Ético\n(Nutricionista)', x: 485, y: 200, title: 'Trabalho Multidisciplinar', desc: 'Treinador orienta logística de treino e identifica sinais de falta de energia; nutricionista prescreve dieta e quantidades individuais.', app: 'Tenha nutricionistas parceiros para indicar aos alunos de 21k e 42k.' }
+          ]
+        },
+        flashcards: [
+          { id: 'd7f1', front: 'O que causa fisiologicamente o famoso "muro" na maratona?', back: 'A depleção severa dos estoques de glicogênio muscular e hepático, forçando o corpo a depender quase só da oxidação mais lenta de gorduras.' },
+          { id: 'd7f2', front: 'Por que correr no calor úmido é muito mais difícil que no calor seco?', back: 'Porque a alta umidade do ar dificulta a evaporação do suor (principal mecanismo de resfriamento), elevando rapidamente a temperatura corporal.' },
+          { id: 'd7f3', front: 'O que é a competição pelo fluxo sanguíneo durante a corrida no calor?', back: 'O coração precisa dividir o débito cardíaco entre enviar sangue com O₂ para os músculos ativos e enviar sangue para a pele dissipar calor.' },
+          { id: 'd7f4', front: 'A partir de qual duração de treino a reposição intra-treino de carboidrato ganha grande importância?', back: 'Em sessões contínuas acima de 60 a 75 minutos (especialmente em intensidade moderada a alta).' },
+          { id: 'd7f5', front: 'Qual o risco de beber água pura em excesso durante uma maratona de 4–5 horas?', back: 'Hiponatremia associada ao exercício (diluição perigosa do sódio sanguíneo), que pode ser grave.' },
+          { id: 'd7f6', front: 'Qual é o limite ético do treinador de corrida em relação à nutrição?', back: 'O treinador pode orientar logística prática e educar sobre sinais de baixa energia, mas a prescrição dietética individualizada é exclusiva do Nutricionista.' }
+        ],
+        quiz: [
+          { q: 'Por que o pace cai drasticamente quando o corredor atinge o "muro" em uma maratona?', opts: ['Porque a gordura corporal acabou.', 'Porque o glicogênio esgotou e a oxidação exclusiva de gordura produz ATP mais devagar.', 'Porque o VO2máx zerou.', 'Porque o tendão de Aquiles parou de funcionar.'], ans: 1, exp: 'A gordura tem muita energia total, mas baixa velocidade de liberação de ATP comparada ao carboidrato.' },
+          { q: 'A partir de qual perda hídrica (% do peso corporal) o desempenho aeróbio costuma cair de forma mais evidente no calor?', opts: ['0,1%', 'Acima de ~2%', 'Apenas acima de 15%', 'A desidratação não afeta a corrida'], ans: 1, exp: 'Perdas >2% reduzem o volume plasmático, elevam a FC e pioram a termorregulação.' },
+          { q: 'Sobre a atuação do Profissional de Educação Física na nutrição esportiva:', opts: ['Pode prescrever dietas completas e suplementação clínica.', 'Orienta logística de treino e encaminha a prescrição dietética individualizada ao Nutricionista.', 'Não pode nem lembrar o aluno de levar água no longão.', 'Deve proibir carboidratos antes de provas.'], ans: 1, exp: 'Respeitar os limites éticos protege o aluno e fortalece o trabalho multidisciplinar.' },
+          { isCase: true, q: 'ESTUDO DE CASO: Pedro vai fazer sua primeira meia maratona (~2h) em um domingo de 32°C. Ele nunca usou gel nos treinos e quer testar 4 géis diferentes no dia da prova, além de manter o pace que fazia a 18°C. Qual sua orientação?', opts: ['Aprovar o plano, pois no dia da prova a adrenalina resolve.', 'Ajustar o pace-alvo para o calor (guiar por PSE/FC), orientar logística de hidratação e nunca estrear géis no dia da prova — encaminhando ao nutricionista para estratégia individual.', 'Mandar correr em jejum total.', 'Mandar beber 2 litros de água pura a cada 3 km.'], ans: 1, exp: 'Excelente! Regra de ouro: nada novo no dia da prova, ajuste realista de pace no calor e estratégia nutricional validada previamente com nutricionista.' }
+        ],
+        summary: [
+          'Glicogênio é limitado (~90–120 min em ritmo forte); treinos >60–75 min pedem logística de hidratação e combustível.',
+          'No calor, músculos e pele competem pelo fluxo sanguíneo — ajuste o pace e guie-se por PSE e FC.',
+          'Treinador orienta logística de treino; prescrição dietética individualizada é papel do Nutricionista.'
+        ]
+      }
+    ];
+
+    /* =========================================================================
+       3. ESTADO GLOBAL & PERSISTÊNCIA (localStorage)
+       ========================================================================= */
+    const STORAGE_KEY = 'guia_corrida_offline_m1_v1';
+    const DEFAULT_STATE = {
+      theme: 'light',
+      tab: 'trilha',
+      dayId: 1,
+      step: 0,
+      completedDays: [],
+      flashcards: {}, // { cardId: 'mastered' | 'review' }
+      quiz: {},       // { dayId: { qIdx: optIdx } }
+      notes: {},      // { dayId: 'texto' }
+      streak: 0,
+      lastStudyDate: null,
+      totalSeconds: 0,
+      openMods: ['mod1']
+    };
+
+    let state = loadState();
+    let ui = {
+      mindNode: {},
+      fcIdx: {},
+      fcFlipped: false,
+      revFilter: 'review', // 'review' | 'all'
+      revDay: 'all',       // 'all' | '1'..'7'
+      revIdx: 0,
+      revFlipped: false,
+      timerMode: 25,
+      timerLeft: 25 * 60,
+      timerRunning: false,
+      timerId: null,
+      timerOpen: false
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? { ...DEFAULT_STATE, ...JSON.parse(raw) } : { ...DEFAULT_STATE };
+      } catch (e) {
+        return { ...DEFAULT_STATE };
+      }
+    }
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+    }
+    function getDay(id) { return STUDY_DAYS.find(d => d.id === id) || STUDY_DAYS[0]; }
+    function getAllCards() { return STUDY_DAYS.flatMap(d => d.flashcards.map(c => ({ ...c, dayId: d.id }))); }
+    function countReview() { return Object.values(state.flashcards).filter(v => v === 'review').length; }
+    function countMastered() { return Object.values(state.flashcards).filter(v => v === 'mastered').length; }
+
+    /* =========================================================================
+       4. TEMA, TOAST, MODAL & CRONÔMETRO
+       ========================================================================= */
+    function applyTheme() {
+      document.documentElement.setAttribute('data-theme', state.theme);
+      document.getElementById('theme-icon').textContent = state.theme === 'dark' ? '☀️' : '🌙';
+    }
+    function toggleTheme() {
+      state.theme = state.theme === 'dark' ? 'light' : 'dark';
+      applyTheme(); saveState();
+    }
+
+    let toastT = null;
+    function toast(msg) {
+      const el = document.getElementById('app-toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toastT);
+      toastT = setTimeout(() => el.classList.remove('show'), 2300);
+    }
+
+    function openModal({ title, html, actions }) {
+      document.getElementById('modal-title').textContent = title;
+      document.getElementById('modal-body').innerHTML = html;
+      const box = document.getElementById('modal-actions');
+      box.innerHTML = '';
+      actions.forEach(a => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = a.cls || 'btn btn-outline btn-sm';
+        b.textContent = a.label;
+        b.onclick = () => { closeModal(); if (a.onClick) a.onClick(); };
+        box.appendChild(b);
+      });
+      document.getElementById('app-modal').classList.remove('hidden');
+    }
+    function closeModal() { document.getElementById('app-modal').classList.add('hidden'); }
+
+    const STEP_HINTS = [
+      'Etapa 1: Micro-aula & Diagrama (6–8 min)',
+      'Etapa 2: Mapa Mental Interativo (4–5 min)',
+      'Etapa 3: Flashcards 3D (6–7 min)',
+      'Etapa 4: Quiz & Estudo de Caso (6–8 min)',
+      'Etapa 5: Resumo & Check-in (2 min)'
+    ];
+
+    function fmtTime(s) {
+      return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+    }
+    function updateTimerUI() {
+      const total = ui.timerMode * 60;
+      const pct = Math.min(100, Math.max(0, ((total - ui.timerLeft) / total) * 100));
+      document.getElementById('timer-display').textContent = fmtTime(ui.timerLeft);
+      document.getElementById('timer-bar').style.width = `${pct}%`;
+      document.getElementById('timer-dot').className = `timer-dot ${ui.timerRunning ? 'running' : ''}`;
+      document.getElementById('btn-timer-start').textContent = ui.timerRunning ? 'Pausar' : (ui.timerLeft < total ? 'Retomar' : 'Iniciar');
+      document.getElementById('btn-mode-25').className = `pill-btn ${ui.timerMode === 25 ? 'active' : ''}`;
+      document.getElementById('btn-mode-30').className = `pill-btn ${ui.timerMode === 30 ? 'active' : ''}`;
+      document.getElementById('timer-total').textContent = `Estudado: ${Math.floor(state.totalSeconds / 60)} min`;
+      document.getElementById('timer-hint').textContent = state.tab === 'estudar' ? STEP_HINTS[state.step] : 'Sessão focada: 25–30 min/dia';
+    }
+    function toggleTimer() {
+      if (ui.timerRunning) {
+        clearInterval(ui.timerId); ui.timerRunning = false;
+      } else {
+        ui.timerRunning = true;
+        ui.timerId = setInterval(() => {
+          if (ui.timerLeft > 0) {
+            ui.timerLeft--; state.totalSeconds++;
+            if (state.totalSeconds % 10 === 0) saveState();
+            updateTimerUI();
+          } else {
+            clearInterval(ui.timerId); ui.timerRunning = false; saveState(); updateTimerUI();
+            openModal({
+              title: '⏰ Tempo de Estudo Concluído!',
+              html: `<p>Você completou seu bloco focado de <strong>${ui.timerMode} minutos</strong>. Excelente consistência para sua formação como treinador de corrida!</p>`,
+              actions: [{ label: 'Continuar', cls: 'btn btn-primary btn-sm' }]
+            });
+          }
+        }, 1000);
+      }
+      updateTimerUI();
+    }
+    function setTimerMode(m) {
+      clearInterval(ui.timerId); ui.timerRunning = false;
+      ui.timerMode = m; ui.timerLeft = m * 60; updateTimerUI();
+    }
+
+    /* =========================================================================
+       5. RENDERIZAÇÃO PRINCIPAL E NAVEGAÇÃO
+       ========================================================================= */
+    function switchTab(t) { state.tab = t; saveState(); render(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+    function openDay(id, step = 0) { state.dayId = id; state.step = step; state.tab = 'estudar'; ui.fcFlipped = false; saveState(); render(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+
+    function updateChrome() {
+      document.getElementById('header-streak').textContent = `🔥 ${state.streak} ${state.streak === 1 ? 'dia' : 'dias'}`;
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === state.tab));
+      const rev = countReview();
+      const badge = document.getElementById('nav-review-badge');
+      badge.textContent = rev;
+      badge.classList.toggle('hidden', rev === 0);
+      updateTimerUI();
+    }
+
+    function render() {
+      updateChrome();
+      const main = document.getElementById('app-main');
+      if (state.tab === 'trilha') { main.innerHTML = viewTrilha(); bindTrilha(); }
+      else if (state.tab === 'estudar') { main.innerHTML = viewEstudar(); bindEstudar(); }
+      else if (state.tab === 'revisao') { main.innerHTML = viewRevisao(); bindRevisao(); }
+      else { main.innerHTML = viewCaderno(); bindCaderno(); }
+    }
+
+    /* =========================================================================
+       6. ABA TRILHA
+       ========================================================================= */
+    function viewTrilha() {
+      const done = state.completedDays.length;
+      const pct = Math.round((done / 30) * 100);
+      const next = STUDY_DAYS.find(d => !state.completedDays.includes(d.id)) || STUDY_DAYS[0];
+      return `
+        <section class="card">
+          <div class="flex justify-between items-center gap-2" style="flex-wrap:wrap">
+            <div>
+              <span class="tag tag-accent">Módulo 1 Liberado (Dias 1–7)</span>
+              <h2 style="font-size:20px;font-weight:800;margin-top:6px">Trilha de 30 Dias</h2>
+            </div>
+            <button id="btn-go-next" class="btn btn-primary btn-sm" type="button">Estudar Dia ${next.id} →</button>
+          </div>
+          <div class="mt-4">
+            <div class="flex justify-between text-xs font-bold mb-1">
+              <span>Progresso Geral</span><span>${done}/30 dias (${pct}%)</span>
+            </div>
+            <div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>
+          </div>
+          <div class="stats-grid">
+            <div class="stat-box"><div class="stat-label">Módulo 1</div><div class="stat-val">${STUDY_DAYS.filter(d => state.completedDays.includes(d.id)).length}/7</div></div>
+            <div class="stat-box"><div class="stat-label">Cards Dominados</div><div class="stat-val">${countMastered()}/${getAllCards().length}</div></div>
+            <div class="stat-box"><div class="stat-label">Para Revisar</div><div class="stat-val">${countReview()}</div></div>
+          </div>
+        </section>
+
+        ${CURRICULUM_MODULES.map(m => {
+          const open = state.openMods.includes(m.id);
+          const mDone = m.days.filter(d => state.completedDays.includes(d.id)).length;
+          return `
+            <section class="card" style="padding:0;overflow:hidden">
+              <button class="mod-header" data-mod="${m.id}" type="button">
+                <div>
+                  <div style="font-size:15px;font-weight:800">${m.title} <span class="tag" style="margin-left:6px">${mDone}/${m.days.length}</span></div>
+                  <div class="text-xs text-muted mt-2" style="margin-top:3px">${m.subtitle}</div>
+                </div>
+                <span style="font-size:14px;color:var(--text-muted)">${open ? '▲' : '▼'}</span>
+              </button>
+              ${open ? `<div class="mod-days">
+                ${m.days.map(d => {
+                  const isDone = state.completedDays.includes(d.id);
+                  if (d.status === 'available') {
+                    return `<button class="day-row ${isDone ? 'done' : ''}" data-day="${d.id}" type="button">
+                      <div class="flex items-center gap-3" style="min-width:0">
+                        <div class="day-badge">${isDone ? '✓' : 'D' + d.id}</div>
+                        <div style="min-width:0">
+                          <div class="text-sm font-bold">${d.title}</div>
+                          <div class="text-xs text-muted">${isDone ? 'Concluído • Toque para revisar' : 'Liberado • 25–30 min'}</div>
+                        </div>
+                      </div>
+                      <span class="text-xs font-bold" style="flex-shrink:0">Abrir →</span>
+                    </button>`;
+                  }
+                  return `<div class="day-row locked">
+                    <div class="flex items-center gap-3" style="min-width:0">
+                      <div class="day-badge">D${d.id}</div>
+                      <div class="text-sm font-bold" style="color:var(--text-muted)">${d.title}</div>
+                    </div>
+                    <span class="tag" style="flex-shrink:0">${d.status === 'next' ? 'Próximo pacote' : 'Em breve'}</span>
+                  </div>`;
+                }).join('')}
+              </div>` : ''}
+            </section>
+          `;
+        }).join('')}
+      `;
+    }
+    function bindTrilha() {
+      const next = STUDY_DAYS.find(d => !state.completedDays.includes(d.id)) || STUDY_DAYS[0];
+      document.getElementById('btn-go-next').onclick = () => openDay(next.id, 0);
+      document.querySelectorAll('[data-mod]').forEach(b => b.onclick = () => {
+        const id = b.dataset.mod;
+        state.openMods = state.openMods.includes(id) ? state.openMods.filter(x => x !== id) : [...state.openMods, id];
+        saveState(); render();
+      });
+      document.querySelectorAll('[data-day]').forEach(b => b.onclick = () => openDay(Number(b.dataset.day), 0));
+    }
+
+    /* =========================================================================
+       7. ABA ESTUDAR (5 ETAPAS)
+       ========================================================================= */
+    const STEP_NAMES = ['Aula', 'Mapa', 'Cards', 'Quiz', 'Resumo'];
+
+    function viewEstudar() {
+      const day = getDay(state.dayId);
+      const step = state.step;
+      return `
+        <div class="day-pills">
+          ${STUDY_DAYS.map(d => `<button class="day-pill ${d.id === day.id ? 'active' : ''}" data-sday="${d.id}" type="button">Dia ${d.id} ${state.completedDays.includes(d.id) ? '✓' : ''}</button>`).join('')}
+        </div>
+
+        <section class="card">
+          <div class="text-xs font-bold text-muted" style="text-transform:uppercase">${day.module}</div>
+          <h2 style="font-size:18px;font-weight:800;margin-top:4px">Dia ${day.id}: ${day.title}</h2>
+          <div class="stepper">
+            ${STEP_NAMES.map((n, i) => `
+              <button class="step-btn ${i === step ? 'current' : i < step ? 'past' : ''}" data-step="${i}" type="button">
+                <div class="step-bar"></div>
+                <span class="step-label">${i + 1}. ${n}</span>
+              </button>
+            `).join('')}
+          </div>
+        </section>
+
+        <div class="mt-3">
+          ${step === 0 ? viewStep1(day) : ''}
+          ${step === 1 ? viewStep2(day) : ''}
+          ${step === 2 ? viewStep3(day) : ''}
+          ${step === 3 ? viewStep4(day) : ''}
+          ${step === 4 ? viewStep5(day) : ''}
+        </div>
+
+        <div class="flex justify-between gap-2 mt-4">
+          <button id="btn-prev" class="btn btn-outline" type="button" ${step === 0 ? 'disabled' : ''}>← Anterior</button>
+          ${step < 4
+            ? `<button id="btn-next" class="btn btn-dark" type="button">Próxima etapa →</button>`
+            : `<button id="btn-done" class="btn btn-primary" type="button">${state.completedDays.includes(day.id) ? 'Dia Concluído ✓' : `Concluir Dia ${day.id} ✓`}</button>`
+          }
+        </div>
+      `;
+    }
+
+    function viewStep1(day) {
+      return `
+        <div class="card">
+          <span class="tag tag-accent">Etapa 1 • Micro-aula (6–8 min)</span>
+          <p class="text-sm mt-3">${day.lesson.intro}</p>
+        </div>
+        ${day.lesson.blocks.map(b => `
+          <article class="card">
+            <span class="tag">${b.tag}</span>
+            <h3 style="font-size:16px;font-weight:800;margin-top:8px">${b.title}</h3>
+            <p class="text-sm mt-2" style="white-space:pre-line">${b.text}</p>
+            ${b.formula ? `<div class="formula-box">${b.formula}</div>` : ''}
+            ${b.coach ? `<div class="coach-box"><strong>Na prática da assessoria:</strong> ${b.coach.replace(/^Na prática da assessoria:\s*/i, '')}</div>` : ''}
+          </article>
+        `).join('')}
+        <div class="card">
+          <h3 style="font-size:15px;font-weight:800">${day.diagram.title}</h3>
+          <p class="text-xs text-muted mt-2 mb-3" style="margin-top:3px">${day.diagram.caption}</p>
+          <div class="svg-box">${day.diagram.svg}</div>
+        </div>
+      `;
+    }
+
+    function viewStep2(day) {
+      const mm = day.mindMap;
+      const selId = ui.mindNode[day.id] || mm.nodes[0].id;
+      const active = mm.nodes.find(n => n.id === selId) || mm.nodes[0];
+      return `
+        <div class="card">
+          <span class="tag tag-accent">Etapa 2 • Mapa Mental Interativo (4–5 min)</span>
+          <p class="text-xs text-muted mt-2 mb-3">Toque em qualquer bloco ramificado para abrir a explicação detalhada abaixo.</p>
+          <div class="svg-box">
+            <svg viewBox="0 0 600 260" role="img" aria-label="Mapa mental interativo">
+              ${mm.nodes.map(n => `<line x1="300" y1="130" x2="${n.x}" y2="${n.y}" stroke="${n.id === selId ? '#ffd600' : 'var(--text-muted)'}" stroke-width="${n.id === selId ? '3.5' : '2'}" stroke-dasharray="${n.id === selId ? 'none' : '5 4'}"/>`).join('')}
+              <rect x="225" y="104" width="150" height="52" rx="26" fill="var(--graphite)"/>
+              <text x="300" y="135" text-anchor="middle" font-size="13" font-weight="800" fill="#ffd600">${mm.center}</text>
+              ${mm.nodes.map(n => {
+                const l = n.label.split('\n');
+                return `<g class="mind-node ${n.id === selId ? 'active' : ''}" data-node="${n.id}">
+                  <rect x="${n.x - 84}" y="${n.y - 30}" width="168" height="60" rx="14" fill="var(--surface)" stroke="var(--border)" stroke-width="1.8"/>
+                  <text x="${n.x}" y="${n.y - 3}" text-anchor="middle" font-size="12" font-weight="700" fill="var(--text)">${l[0]}</text>
+                  ${l[1] ? `<text x="${n.x}" y="${n.y + 15}" text-anchor="middle" font-size="11" fill="var(--text-muted)">${l[1]}</text>` : ''}
+                </g>`;
+              }).join('')}
+            </svg>
+          </div>
+        </div>
+        <div class="card card-accent">
+          <span class="tag tag-accent">Nó Selecionado</span>
+          <h3 style="font-size:17px;font-weight:800;margin-top:8px">${active.title}</h3>
+          <p class="text-sm mt-2">${active.desc}</p>
+          <div class="coach-box"><strong>Na prática da assessoria:</strong> ${active.app}</div>
+        </div>
+      `;
+    }
+
+    function viewStep3(day) {
+      const cards = day.flashcards;
+      const idx = ui.fcIdx[day.id] || 0;
+      const c = cards[idx];
+      const st = state.flashcards[c.id];
+      return `
+        <div class="flex justify-between items-center">
+          <span class="tag tag-accent">Etapa 3 • Flashcards 3D (6–7 min)</span>
+          <span class="text-xs font-bold text-muted">Cartão ${idx + 1} de ${cards.length}</span>
+        </div>
+        <div class="fc-dots" style="grid-template-columns:repeat(${cards.length},1fr)">
+          ${cards.map((x, i) => `<div class="fc-dot ${state.flashcards[x.id] || ''} ${i === idx ? 'current' : ''}"></div>`).join('')}
+        </div>
+        <div class="perspective">
+          <div id="fc-card" class="fc-inner ${ui.fcFlipped ? 'flipped' : ''}">
+            <div class="fc-face">
+              <div class="flex justify-between items-center">
+                <span class="tag">Pergunta</span>
+                ${st ? `<span class="text-xs font-bold" style="color:${st === 'mastered' ? 'var(--success)' : 'var(--warn)'}">${st === 'mastered' ? '✓ Dominei' : '↻ Revisar'}</span>` : ''}
+              </div>
+              <div style="text-align:center;padding:18px 4px;font-size:17px;font-weight:800">${c.front}</div>
+              <div class="text-xs text-muted" style="text-align:center">Toque no cartão para virar ↻</div>
+            </div>
+            <div class="fc-face fc-back">
+              <div class="flex justify-between items-center">
+                <span class="tag" style="background:var(--accent);color:#111315">Resposta</span>
+                <span class="text-xs" style="color:#9aa3b0">Toque para voltar</span>
+              </div>
+              <div style="padding:14px 4px;font-size:15px;line-height:1.55">${c.back}</div>
+              <div class="text-xs" style="text-align:center;color:#9aa3b0">Avalie abaixo seu domínio</div>
+            </div>
+          </div>
+        </div>
+        <div class="flex gap-2 mt-4">
+          <button id="btn-fc-rev" class="btn btn-warn w-full" type="button">↻ Revisar depois</button>
+          <button id="btn-fc-ok" class="btn btn-success w-full" type="button">✓ Dominei</button>
+        </div>
+        <div class="flex justify-between mt-3">
+          <button id="btn-fc-prev" class="btn btn-outline btn-sm" type="button" ${idx === 0 ? 'disabled' : ''}>← Anterior</button>
+          <button id="btn-fc-next" class="btn btn-outline btn-sm" type="button" ${idx === cards.length - 1 ? 'disabled' : ''}>Próximo →</button>
+        </div>
+      `;
+    }
+
+    function viewStep4(day) {
+      const saved = state.quiz[day.id] || {};
+      let hits = 0;
+      day.quiz.forEach((q, i) => { if (saved[i] === q.ans) hits++; });
+      return `
+        <div class="flex justify-between items-center mb-3">
+          <span class="tag tag-accent">Etapa 4 • Quiz & Estudo de Caso (6–8 min)</span>
+          <span class="tag">Acertos: ${hits}/${day.quiz.length}</span>
+        </div>
+        ${day.quiz.map((q, qi) => {
+          const chosen = saved[qi];
+          const answered = chosen !== undefined;
+          return `
+            <div class="card ${q.isCase ? 'card-accent' : ''}">
+              <span class="tag ${q.isCase ? 'tag-accent' : ''}">${q.isCase ? 'Estudo de Caso Prático' : `Questão ${qi + 1} de 3`}</span>
+              <h4 style="font-size:14.5px;font-weight:800;margin-top:8px">${q.q}</h4>
+              <div>
+                ${q.opts.map((o, oi) => {
+                  let cls = '';
+                  if (answered) {
+                    if (oi === q.ans) cls = 'correct';
+                    else if (oi === chosen) cls = 'wrong';
+                    else cls = 'dim';
+                  }
+                  return `<button class="quiz-opt ${cls}" data-qi="${qi}" data-oi="${oi}" type="button">${o}</button>`;
+                }).join('')}
+              </div>
+              ${answered ? `<div class="feedback-box ${chosen === q.ans ? 'ok' : 'err'}"><strong>${chosen === q.ans ? 'Correto! ' : 'Atenção: '}</strong>${q.exp}</div>` : ''}
+            </div>
+          `;
+        }).join('')}
+      `;
+    }
+
+    function viewStep5(day) {
+      return `
+        <div class="card">
+          <span class="tag tag-accent">Etapa 5 • Resumo de Bolso (2 min)</span>
+          <h3 style="font-size:16px;font-weight:800;margin-top:8px">3 Pontos-Chave do Dia ${day.id}</h3>
+          <div class="flex-col gap-2 mt-3">
+            ${day.summary.map((s, i) => `
+              <div class="flex gap-2" style="align-items:flex-start">
+                <span style="width:22px;height:22px;border-radius:50%;background:var(--accent);color:#111315;font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:2px">${i + 1}</span>
+                <span class="text-sm">${s}</span>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+        <div class="card">
+          <div class="flex justify-between items-center mb-3">
+            <label for="day-note" class="text-sm font-bold">Anotações Pessoais — Dia ${day.id}</label>
+            <span id="note-status" class="text-xs text-muted">Salvo automaticamente</span>
+          </div>
+          <textarea id="day-note" class="textarea" rows="4" placeholder="Anote dúvidas para a faculdade, insights ou ideias para planilhas...">${state.notes[day.id] || ''}</textarea>
+        </div>
+      `;
+    }
+
+    function bindEstudar() {
+      const day = getDay(state.dayId);
+      document.querySelectorAll('[data-sday]').forEach(b => b.onclick = () => openDay(Number(b.dataset.sday), 0));
+      document.querySelectorAll('[data-step]').forEach(b => b.onclick = () => { state.step = Number(b.dataset.step); ui.fcFlipped = false; saveState(); render(); window.scrollTo({ top: 0, behavior: 'smooth' }); });
+
+      const prev = document.getElementById('btn-prev');
+      if (prev) prev.onclick = () => { if (state.step > 0) { state.step--; ui.fcFlipped = false; saveState(); render(); window.scrollTo({ top: 0, behavior: 'smooth' }); } };
+      const next = document.getElementById('btn-next');
+      if (next) next.onclick = () => { if (state.step < 4) { state.step++; ui.fcFlipped = false; saveState(); render(); window.scrollTo({ top: 0, behavior: 'smooth' }); } };
+
+      // Mapa Mental
+      document.querySelectorAll('[data-node]').forEach(g => g.onclick = () => { ui.mindNode[day.id] = g.dataset.node; render(); });
+
+      // Flashcards
+      const fc = document.getElementById('fc-card');
+      if (fc) fc.onclick = () => { ui.fcFlipped = !ui.fcFlipped; fc.classList.toggle('flipped', ui.fcFlipped); };
+      const idx = ui.fcIdx[day.id] || 0;
+      const c = day.flashcards[idx];
+      const setCard = (status, msg) => {
+        state.flashcards[c.id] = status; saveState(); toast(msg);
+        if (idx < day.flashcards.length - 1) ui.fcIdx[day.id] = idx + 1;
+        ui.fcFlipped = false; render();
+      };
+      const bRev = document.getElementById('btn-fc-rev'); if (bRev) bRev.onclick = () => setCard('review', 'Adicionado à aba Revisão');
+      const bOk = document.getElementById('btn-fc-ok'); if (bOk) bOk.onclick = () => setCard('mastered', 'Cartão dominado!');
+      const bP = document.getElementById('btn-fc-prev'); if (bP) bP.onclick = () => { ui.fcIdx[day.id] = Math.max(0, idx - 1); ui.fcFlipped = false; render(); };
+      const bN = document.getElementById('btn-fc-next'); if (bN) bN.onclick = () => { ui.fcIdx[day.id] = Math.min(day.flashcards.length - 1, idx + 1); ui.fcFlipped = false; render(); };
+
+      // Quiz
+      document.querySelectorAll('[data-qi]').forEach(b => b.onclick = () => {
+        if (!state.quiz[day.id]) state.quiz[day.id] = {};
+        state.quiz[day.id][Number(b.dataset.qi)] = Number(b.dataset.oi);
+        saveState(); render();
+      });
+
+      // Resumo & Conclusão
+      const note = document.getElementById('day-note');
+      if (note) note.oninput = () => { state.notes[day.id] = note.value; saveState(); document.getElementById('note-status').textContent = 'Salvo ✓'; };
+      const done = document.getElementById('btn-done');
+      if (done) done.onclick = () => finishDay(day.id);
+    }
+
+    function finishDay(id) {
+      if (!state.completedDays.includes(id)) state.completedDays.push(id);
+      const today = new Date().toISOString().slice(0, 10);
+      if (state.lastStudyDate !== today) { state.streak = (state.streak || 0) + 1; state.lastStudyDate = today; }
+      saveState(); render();
+      const nextDay = STUDY_DAYS.find(d => d.id === id + 1);
+      openModal({
+        title: `🎉 Dia ${id} Concluído!`,
+        html: `<p>Seu progresso foi salvo localmente e sua sequência está em <strong>${state.streak} ${state.streak === 1 ? 'dia' : 'dias'}</strong>.</p>
+               <p class="mt-2">${nextDay ? `Próximo passo: <strong>Dia ${nextDay.id}: ${nextDay.title}</strong>.` : 'Parabéns! Você completou todos os 7 dias do Módulo 1 (Fisiologia da Corrida)!'}</p>`,
+        actions: [
+          { label: 'Ver Trilha', onClick: () => switchTab('trilha') },
+          ...(nextDay ? [{ label: `Ir para Dia ${nextDay.id} →`, cls: 'btn btn-primary btn-sm', onClick: () => openDay(nextDay.id, 0) }] : [])
+        ]
+      });
+    }
+
+    /* =========================================================================
+       8. ABA REVISÃO (FILTRO POR STATUS E POR DIA)
+       ========================================================================= */
+    function getFilteredReviewCards() {
+      return getAllCards().filter(c => {
+        const matchStatus = ui.revFilter === 'all' || state.flashcards[c.id] === 'review';
+        const matchDay = ui.revDay === 'all' || String(c.dayId) === ui.revDay;
+        return matchStatus && matchDay;
+      });
+    }
+
+    function viewRevisao() {
+      const list = getFilteredReviewCards();
+      if (ui.revIdx >= list.length) ui.revIdx = 0;
+      const c = list[ui.revIdx];
+      return `
+        <section class="card">
+          <div class="flex justify-between items-center gap-2" style="flex-wrap:wrap">
+            <div>
+              <h2 style="font-size:18px;font-weight:800">Revisão Ativa</h2>
+              <p class="text-xs text-muted">Fixe conceitos marcados como "Revisar depois" ou filtre por dia.</p>
+            </div>
+            <select id="rev-day-select" class="select-input">
+              <option value="all" ${ui.revDay === 'all' ? 'selected' : ''}>Todos os dias</option>
+              ${STUDY_DAYS.map(d => `<option value="${d.id}" ${ui.revDay === String(d.id) ? 'selected' : ''}>Dia ${d.id}</option>`).join('')}
+            </select>
+          </div>
+          <div class="pill-group mt-3">
+            <button id="rev-f-pend" class="pill-btn ${ui.revFilter === 'review' ? 'active' : ''}" type="button">Para Revisar (${countReview()})</button>
+            <button id="rev-f-all" class="pill-btn ${ui.revFilter === 'all' ? 'active' : ''}" type="button">Todos (${getAllCards().length})</button>
+          </div>
+        </section>
+
+        ${!c ? `
+          <div class="card" style="text-align:center;padding:32px 16px">
+            <div style="font-size:28px">✅</div>
+            <h3 style="font-size:16px;font-weight:800;margin-top:8px">Nenhum cartão neste filtro</h3>
+            <p class="text-xs text-muted mt-2">Marque cartões como "Revisar depois" nas aulas ou alterne para "Todos" acima.</p>
+          </div>
+        ` : `
+          <div class="flex justify-between text-xs text-muted mt-3 mb-3">
+            <span>Origem: Dia ${c.dayId}</span><span>Cartão ${ui.revIdx + 1} de ${list.length}</span>
+          </div>
+          <div class="perspective">
+            <div id="rev-card" class="fc-inner ${ui.revFlipped ? 'flipped' : ''}">
+              <div class="fc-face">
+                <span class="tag">Dia ${c.dayId} • Pergunta</span>
+                <div style="text-align:center;padding:18px 4px;font-size:17px;font-weight:800">${c.front}</div>
+                <div class="text-xs text-muted" style="text-align:center">Toque para virar ↻</div>
+              </div>
+              <div class="fc-face fc-back">
+                <span class="tag" style="background:var(--accent);color:#111315">Resposta</span>
+                <div style="padding:14px 4px;font-size:15px;line-height:1.55">${c.back}</div>
+                <div class="text-xs" style="text-align:center;color:#9aa3b0">Atualize o status abaixo</div>
+              </div>
+            </div>
+          </div>
+          <div class="flex gap-2 mt-4">
+            <button id="rev-keep" class="btn btn-outline w-full" type="button">Manter na revisão →</button>
+            <button id="rev-ok" class="btn btn-success w-full" type="button">✓ Dominei</button>
+          </div>
+        `}
+      `;
+    }
+
+    function bindRevisao() {
+      document.getElementById('rev-day-select').onchange = (e) => { ui.revDay = e.target.value; ui.revIdx = 0; ui.revFlipped = false; render(); };
+      document.getElementById('rev-f-pend').onclick = () => { ui.revFilter = 'review'; ui.revIdx = 0; ui.revFlipped = false; render(); };
+      document.getElementById('rev-f-all').onclick = () => { ui.revFilter = 'all'; ui.revIdx = 0; ui.revFlipped = false; render(); };
+      const list = getFilteredReviewCards();
+      const c = list[ui.revIdx];
+      if (!c) return;
+      const cardEl = document.getElementById('rev-card');
+      cardEl.onclick = () => { ui.revFlipped = !ui.revFlipped; cardEl.classList.toggle('flipped', ui.revFlipped); };
+      document.getElementById('rev-keep').onclick = () => { state.flashcards[c.id] = 'review'; saveState(); ui.revIdx = (ui.revIdx + 1) % list.length; ui.revFlipped = false; render(); };
+      document.getElementById('rev-ok').onclick = () => { state.flashcards[c.id] = 'mastered'; saveState(); toast('Cartão dominado!'); ui.revFlipped = false; render(); };
+    }
+
+    /* =========================================================================
+       9. ABA CADERNO (BACKUP JSON, EXPORTAR TXT, COPIAR & RESET)
+       ========================================================================= */
+    function viewCaderno() {
+      return `
+        <section class="card">
+          <h2 style="font-size:18px;font-weight:800">Caderno & Backup Offline</h2>
+          <p class="text-xs text-muted mt-2">Salve seu progresso em arquivo .json para não perder nada ou leve seus dados para outro aparelho.</p>
+          <div class="flex gap-2 mt-3" style="flex-wrap:wrap">
+            <button id="btn-exp-json" class="btn btn-primary btn-sm" type="button">⬇ Exportar Backup (.json)</button>
+            <button id="btn-imp-json" class="btn btn-dark btn-sm" type="button">⬆ Importar Backup (.json)</button>
+            <button id="btn-exp-txt" class="btn btn-outline btn-sm" type="button">📄 Exportar Notas (.txt)</button>
+            <button id="btn-copy-txt" class="btn btn-outline btn-sm" type="button">📋 Copiar Notas</button>
+          </div>
+        </section>
+
+        ${STUDY_DAYS.map(d => `
+          <div class="card">
+            <div class="flex justify-between items-center mb-3">
+              <strong class="text-sm">Dia ${d.id}: ${d.title}</strong>
+              <button class="text-xs font-bold" style="color:var(--warn)" data-jday="${d.id}" type="button">Abrir aula</button>
+            </div>
+            <textarea class="textarea" rows="3" data-cnote="${d.id}" placeholder="Anotações do Dia ${d.id}...">${state.notes[d.id] || ''}</textarea>
+          </div>
+        `).join('')}
+
+        <section class="card" style="border-color:var(--danger)">
+          <div class="flex justify-between items-center gap-2">
+            <div>
+              <strong class="text-sm" style="color:var(--danger)">Reiniciar Todo o Progresso</strong>
+              <p class="text-xs text-muted">Apaga dias concluídos, flashcards, quizzes e anotações.</p>
+            </div>
+            <button id="btn-reset-all" class="btn btn-danger btn-sm" type="button">Resetar</button>
+          </div>
+        </section>
+      `;
+    }
+
+    function buildTxt() {
+      let out = `GUIA DE ESTUDO — TREINADOR DE CORRIDA (MÓDULO 1)\nProgresso: ${state.completedDays.length}/30 dias | Sequência: ${state.streak} dias\n==================================================\n\n`;
+      STUDY_DAYS.forEach(d => {
+        out += `DIA ${d.id}: ${d.title}\nRESUMO:\n`;
+        d.summary.forEach((s, i) => out += `  ${i + 1}. ${s}\n`);
+        out += `ANOTAÇÕES:\n${(state.notes[d.id] || '').trim() || '(Sem anotações)'}\n--------------------------------------------------\n\n`;
+      });
+      return out;
+    }
+
+    function downloadFile(content, filename, type) {
+      const blob = new Blob([content], { type });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = filename; a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function bindCaderno() {
+      document.querySelectorAll('[data-jday]').forEach(b => b.onclick = () => openDay(Number(b.dataset.jday), 4));
+      document.querySelectorAll('[data-cnote]').forEach(t => t.oninput = () => { state.notes[Number(t.dataset.cnote)] = t.value; saveState(); });
+
+      document.getElementById('btn-exp-json').onclick = () => {
+        downloadFile(JSON.stringify(state, null, 2), 'backup-treinador-corrida.json', 'application/json');
+        toast('Backup .json exportado!');
+      };
+
+      document.getElementById('btn-imp-json').onclick = () => {
+        const inp = document.getElementById('import-json-input');
+        inp.value = '';
+        inp.click();
+      };
+
+      document.getElementById('btn-exp-txt').onclick = () => {
+        downloadFile(buildTxt(), 'anotacoes-treinador-corrida.txt', 'text/plain;charset=utf-8');
+        toast('Anotações .txt baixadas!');
+      };
+
+      document.getElementById('btn-copy-txt').onclick = () => {
+        const ta = document.createElement('textarea');
+        ta.value = buildTxt(); ta.style.position = 'fixed'; ta.style.opacity = '0';
+        document.body.appendChild(ta); ta.select();
+        try { document.execCommand('copy'); toast('Anotações copiadas!'); } catch (e) { toast('Erro ao copiar.'); }
+        document.body.removeChild(ta);
+      };
+
+      document.getElementById('btn-reset-all').onclick = () => {
+        openModal({
+          title: 'Reiniciar todo o progresso?',
+          html: '<p>Essa ação apagará dias concluídos, flashcards, respostas dos quizzes e anotações. Recomendamos exportar um backup (.json) antes.</p>',
+          actions: [
+            { label: 'Cancelar' },
+            { label: 'Sim, resetar tudo', cls: 'btn btn-danger btn-sm', onClick: () => { const t = state.theme; state = { ...DEFAULT_STATE, theme: t }; saveState(); setTimerMode(ui.timerMode); render(); toast('Progresso reiniciado.'); } }
+          ]
+        });
+      };
+    }
+
+    /* =========================================================================
+       10. INICIALIZAÇÃO & IMPORTAÇÃO DE BACKUP
+       ========================================================================= */
+    function init() {
+      applyTheme();
+      document.getElementById('btn-theme').onclick = toggleTheme;
+      document.getElementById('btn-timer-toggle').onclick = () => {
+        ui.timerOpen = !ui.timerOpen;
+        document.getElementById('timer-panel').classList.toggle('hidden', !ui.timerOpen);
+      };
+      document.getElementById('btn-timer-start').onclick = toggleTimer;
+      document.getElementById('btn-timer-reset').onclick = () => setTimerMode(ui.timerMode);
+      document.getElementById('btn-mode-25').onclick = () => setTimerMode(25);
+      document.getElementById('btn-mode-30').onclick = () => setTimerMode(30);
+
+      document.querySelectorAll('.nav-btn').forEach(b => b.onclick = () => switchTab(b.dataset.tab));
+      document.getElementById('modal-close').onclick = closeModal;
+      document.getElementById('app-modal').onclick = (e) => { if (e.target.id === 'app-modal') closeModal(); };
+
+      // Importação de Backup (.json) com confirmação
+      document.getElementById('import-json-input').onchange = (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(reader.result);
+            if (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.completedDays)) {
+              toast('Arquivo de backup inválido.');
+              return;
+            }
+            openModal({
+              title: 'Confirmar Importação de Backup?',
+              html: `<p>O backup contém <strong>${parsed.completedDays.length} dias concluídos</strong> e sequência de <strong>${parsed.streak || 0} dias</strong>. Deseja substituir os dados atuais?</p>`,
+              actions: [
+                { label: 'Cancelar' },
+                { label: 'Importar agora', cls: 'btn btn-primary btn-sm', onClick: () => { state = { ...DEFAULT_STATE, ...parsed }; saveState(); applyTheme(); render(); toast('Backup restaurado com sucesso!'); } }
+              ]
+            });
+          } catch (err) {
+            toast('Erro ao ler o arquivo JSON.');
+          }
+        };
+        reader.readAsText(file);
+      };
+
+      render();
+    }
+
+    window.addEventListener('DOMContentLoaded', init);
+  </script>
+</body>
+</html>
